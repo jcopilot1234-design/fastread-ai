@@ -6,29 +6,43 @@ export default async function handler(req, res) {
   }
 
   try {
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
+    const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+    const supabaseKey = (
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SECRET_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      ''
+    ).trim();
+    const deepseekApiKey = (process.env.DEEPSEEK_API_KEY || '').trim();
 
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
+    if (!supabaseUrl || !supabaseKey) {
       return res.status(500).json({
         error: 'Server missing Supabase environment variables.',
-        detail: `SUPABASE_URL set: ${Boolean(supabaseUrl)}, SUPABASE_SERVICE_ROLE_KEY set: ${Boolean(supabaseServiceRoleKey)}`
+        detail: `SUPABASE_URL=${Boolean(supabaseUrl)}, key_present=${Boolean(supabaseKey)}`
       });
     }
 
     if (!deepseekApiKey) {
       return res.status(500).json({
         error: 'Server missing DEEPSEEK_API_KEY.',
-        detail: 'DEEPSEEK_API_KEY is not configured in Vercel Environment Variables.'
+        detail: 'DEEPSEEK_API_KEY is not set in Vercel.'
       });
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
 
-    const { inviteCode, bookTitle, lang = 'zh', mode = 'summary', selectedPoints = [] } = req.body || {};
-    const normalizedCode = (inviteCode || '').trim().toUpperCase();
-    const cleanBookTitle = (bookTitle || '').trim();
+    const {
+      inviteCode,
+      bookTitle,
+      lang = 'zh',
+      mode = 'summary',
+      selectedPoints = []
+    } = req.body || {};
+
+    const normalizedCode = String(inviteCode || '').trim().toUpperCase();
+    const cleanBookTitle = String(bookTitle || '').trim();
 
     if (!normalizedCode) {
       return res.status(400).json({ error: 'Please enter an invite code.' });
@@ -37,21 +51,26 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Please enter a book title.' });
     }
 
-    // 1. Look up invite code in public.invite_codes
     const { data: codeRow, error: codeErr } = await supabase
       .from('invite_codes')
       .select('*')
       .eq('code', normalizedCode)
-      .single();
+      .maybeSingle();
 
-    if (codeErr || !codeRow) {
+    if (codeErr) {
       return res.status(401).json({
         error: 'Invalid invite code.',
-        detail: codeErr?.message || 'No matching row found in invite_codes.'
+        detail: codeErr.message
       });
     }
 
-    // 2. Check quota if columns exist on the row
+    if (!codeRow) {
+      return res.status(401).json({
+        error: 'Invalid invite code.',
+        detail: `Code "${normalizedCode}" was not found in public.invite_codes.`
+      });
+    }
+
     const hasQuotaColumn = typeof codeRow.remaining_quota === 'number';
     const isSubscribed = Boolean(codeRow.is_subscribed);
     if (!isSubscribed && hasQuotaColumn && codeRow.remaining_quota <= 0) {
@@ -61,7 +80,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3. Call DeepSeek API
     const systemPrompt = 'You are a concise reading assistant. Always reply with valid JSON only.';
     const userPrompt =
       mode === 'quotes'
@@ -100,7 +118,6 @@ export default async function handler(req, res) {
     const rawContent = dsData?.choices?.[0]?.message?.content || '{}';
     const parsed = JSON.parse(rawContent);
 
-    // 4. Update quota & usage if those columns exist on invite_codes
     const updates = {};
     let nextQuota = hasQuotaColumn ? codeRow.remaining_quota : undefined;
 
@@ -112,31 +129,13 @@ export default async function handler(req, res) {
       updates.total_used = codeRow.total_used + 1;
     }
     if (Object.keys(updates).length > 0) {
-      const { error: updErr } = await supabase
-        .from('invite_codes')
-        .update(updates)
-        .eq('code', normalizedCode);
-
-      if (updErr) {
-        return res.status(500).json({
-          error: 'Failed to update invite_codes quota.',
-          detail: updErr.message
-        });
-      }
+      await supabase.from('invite_codes').update(updates).eq('code', normalizedCode);
     }
 
-    // 5. Log usage in extraction_logs
-    const logPayload = {
+    await supabase.from('extraction_logs').insert({
       code: normalizedCode,
-      book_title: cleanBookTitle || (codeRow.code ? `${normalizedCode} (${mode})` : mode)
-    };
-    const { error: logErr } = await supabase.from('extraction_logs').insert(logPayload);
-    if (logErr) {
-      return res.status(500).json({
-        error: 'Failed to insert extraction log.',
-        detail: logErr.message
-      });
-    }
+      book_title: cleanBookTitle || `${normalizedCode} (${mode})`
+    });
 
     return res.status(200).json({
       ...parsed,
