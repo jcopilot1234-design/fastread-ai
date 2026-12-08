@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastRead AI 高效說書 — 5 分鐘掌握核心觀點</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-canvas: #F9F8F4;
+            --surface-white: #FFFFFF;
+            --surface-soft: #F7F6F2;
+            --border-subtle: #EAE7DF;
+            --border-strong: #DCD7CC;
+            --ink-espresso: #332E29;
+            --ink-charcoal: #2B2723;
+            --ink-muted: #8C857B;
+            --accent-amber: #D9822B;
+            --accent-amber-soft: #FAF0E2;
+            --accent-sage: #6B8E78;
+            --accent-sage-hover: #5B7B67;
+            --accent-sage-soft: #EBF2ED;
+        }
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--ink-charcoal);
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .journal-card {
+            background-color: var(--surface-white);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 2px 10px -2px rgba(51, 46, 41, 0.03);
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #FFFFFF !important; }
+            .journal-card { box-shadow: none !important; border: 1px solid #DDD !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Top Warm Bar with One-Click EN / 中文 Toggle -->
+    <header class="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#EAE7DF] no-print">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#6B8E78]"></span>
+                <span class="text-xs font-semibold tracking-wide text-[#8C857B]">Fastreadai</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="window.print()" id="printHeaderBtn"
+                        class="h-8 px-3 rounded-full border border-[#E5E2DA] bg-[#FFFFFF] hover:bg-[#F7F6F2] text-[#4A443E] text-xs font-medium flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span id="printBtnText">列印 / PDF</span>
+                </button>
+                <button type="button" onclick="toggleLanguage()" id="langToggleBtn"
+                        class="h-8 px-3.5 rounded-full bg-[#332E29] hover:bg-[#231F1B] text-[#FFFFFF] text-xs font-semibold tracking-wide transition-colors shadow-2xs">
+                    EN
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
+
+        <!-- Centered Hero Header -->
+        <section class="text-center mb-7">
+            <div class="w-12 h-12 rounded-2xl bg-[#6B8E78] text-[#FFFFFF] flex items-center justify-center mx-auto mb-3.5 shadow-sm">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h1 id="heroTitle" class="text-2xl sm:text-[28px] font-bold text-[#2B2723] tracking-tight">
+                FastRead AI 高效說書
+            </h1>
+            <p id="heroSubtitle" class="text-xs sm:text-sm text-[#8C857B] mt-1.5">
+                5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬成年讀者提醒桌布
+            </p>
+        </section>
+
+        <!-- Input & AI Generation Card -->
+        <section class="journal-card rounded-2xl p-5 sm:p-6 mb-6 no-print">
+            <!-- Preset Books -->
+            <div class="mb-4">
+                <div id="presetLabel" class="text-xs font-medium text-[#8C857B] mb-2">
+                    熱門精選範例（免 API KEY 即刻體驗）
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="loadPreset('Atomic Habits')" id="preset-Atomic Habits"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>📘</span>
+                        <span id="presetLabel1">原子習慣</span>
+                    </button>
+                    <button type="button" onclick="loadPreset('Thinking, Fast and Slow')" id="preset-Thinking, Fast and Slow"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>🧠</span>
+                        <span id="presetLabel2">快思慢想</span>
+                    </button>
+                    <button type="button" onclick="loadPreset('Principles')" id="preset-Principles"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>🧭</span>
+                        <span id="presetLabel3">原則</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Book Title Input -->
+            <div class="mb-4">
+                <label id="bookInputLabel" for="bookInput" class="block text-xs font-semibold text-[#2B2723] mb-1.5">
+                    想學習的書籍名稱
+                </label>
+                <input type="text" id="bookInput" value="原子習慣" placeholder="輸入書名，例如：被討厭的勇氣 / 深度工作力"
+                       class="w-full px-4 py-3 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-sm text-[#2B2723] placeholder-[#A8A196] focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF] transition-colors">
+            </div>
+
+            <!-- DeepSeek API Key Input -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label id="apiKeyLabel" for="apiKey" class="block text-xs font-semibold text-[#2B2723]">
+                        DeepSeek API Key
+                    </label>
+                    <a href="https://platform.deepseek.com/api_keys" target="_blank" id="getKeyLink"
+                       class="text-xs text-[#6B8E78] hover:underline font-medium inline-flex items-center gap-1">
+                        <span>免費獲取 Key</span>
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                </div>
+                <div class="relative">
+                    <input type="password" id="apiKey" placeholder="貼上你的 DeepSeek API Key (sk-... 將自動儲存於瀏覽器)"
+                           class="w-full px-4 py-3 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-sm text-[#2B2723] placeholder-[#A8A196] focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF] pr-10 transition-colors">
+                    <button type="button" onclick="toggleApiKeyVisibility()"
+                            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C857B] hover:text-[#2B2723]">
+                        <i data-lucide="eye" id="eyeIcon" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sage Green Generate Button -->
+            <button id="generateBtn" type="button" onclick="generateSummary()"
+                    class="w-full py-3.5 px-5 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] font-semibold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 shadow-2xs disabled:opacity-50">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span id="btnText">AI 自動生成 10+ 核心摘要與實例</span>
+                <span id="btnSpinner" class="hidden animate-spin"><i data-lucide="loader-2" class="w-4 h-4"></i></span>
+            </button>
+
+            <div id="statusMsg" class="hidden text-center text-xs py-2.5 px-3.5 mt-3 rounded-xl"></div>
+        </section>
+
+        <!-- Step 1: Book Summary & 10+ Takeaways Card -->
+        <section id="summarySection" class="journal-card rounded-2xl p-5 sm:p-6 mb-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span id="step1Pill" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#EBF2ED] text-[#5B7B67] mb-2">
+                        Step 1 · 挑出最有用的重點
+                    </span>
+                    <h2 id="summaryBookTitle" class="text-xl sm:text-2xl font-bold text-[#2B2723] tracking-tight">
+                        原子習慣
+                    </h2>
+                </div>
+                <button type="button" onclick="window.print()" id="step1PrintBtn" title="列印 / PDF"
+                        class="no-print p-2 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F1EFE9] text-[#6E675F] transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- 10+ Takeaways List -->
+            <div id="pointsContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- Step 2: Placed right below the 10+ summaries so users don't have to scroll back up -->
+        <section id="step2Section" class="journal-card rounded-2xl p-5 sm:p-6 mb-6 no-print">
+            <div class="mb-3">
+                <span id="step2Pill" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#EBF2ED] text-[#5B7B67]">
+                    Step 2 · 確認已選重點並生成金句
+                </span>
+            </div>
+            <div class="rounded-full bg-[#332E29] text-[#FFFFFF] px-5 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm font-medium leading-relaxed">
+                    <span id="tickCounterText">已勾選最有共鳴的重點：0 / 3 項</span>
+                    <span id="tickSubHint" class="text-[#C7BFB4] ml-1">（最多選 3 項，做減法才記得住）</span>
+                </div>
+                <button id="step2Btn" type="button" onclick="generateThreeQuotes()" disabled
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#6B8E78] hover:bg-[#5B7B67] disabled:bg-[#4B443D] disabled:text-[#9E968C] disabled:cursor-not-allowed text-[#FFFFFF] text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 shrink-0">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span id="step2BtnText">生成 3 款精華金句</span>
+                    <span id="step2Spinner" class="hidden animate-spin"><i data-lucide="loader-2" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 3 & Step 4 Wrapper (revealed together once quotes are generated) -->
+        <div id="wallpaperSection" class="hidden space-y-6 no-print">
+            <!-- Step 3: Choose Your Most Resonant Quote -->
+            <section id="step3Section" class="journal-card rounded-2xl p-5 sm:p-6">
+                <div class="border-b border-[#EAE7DF] pb-4 mb-4">
+                    <span id="step3Pill" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#EBF2ED] text-[#5B7B67] mb-1.5">
+                        Step 3 · 選擇你最有共鳴的金句
+                    </span>
+                    <h3 id="step3Title" class="text-lg sm:text-xl font-bold text-[#2B2723]">
+                        選擇你最有共鳴的金句
+                    </h3>
+                    <p id="step3Subtitle" class="text-xs text-[#8C857B] mt-0.5">
+                        從 3 款提煉金句中擇一（亦可直接於下方修改文字），即時同步至 Step 4 桌布預覽
+                    </p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <label id="wpLabel1" class="block text-xs font-bold text-[#2B2723]">
+                        點選 3 款精華金句之一（或直接編輯下方文字）
+                    </label>
+                    <div id="quotesContainer" class="space-y-2"></div>
+                    <input type="text" id="customQuoteInput" oninput="handleCustomQuoteEdit(this.value)"
+                           class="w-full px-3.5 py-2.5 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-xs sm:text-sm text-[#2B2723] focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF]">
+                </div>
+            </section>
+
+            <!-- Step 4: Export Exclusive Mobile Lockscreen Wallpaper -->
+            <section id="step4Section" class="journal-card rounded-2xl p-5 sm:p-6">
+                <div class="border-b border-[#EAE7DF] pb-4 mb-5">
+                    <span id="step4Pill" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FAF0E2] text-[#C87424] mb-1.5">
+                        Step 4 · 匯出專屬手機鎖屏桌布
+                    </span>
+                    <h3 id="wpSectionTitle" class="text-lg sm:text-xl font-bold text-[#2B2723]">
+                        匯出專屬手機鎖屏桌布
+                    </h3>
+                    <p id="wpSectionSubtitle" class="text-xs text-[#8C857B] mt-0.5">
+                        自訂書名引述、直排／橫排、字體風格與個人相片縮放構圖，一鍵匯出 9:16 高畫質桌布
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                    <!-- Controls -->
+                    <div class="md:col-span-7 space-y-4">
+                        <!-- Book Attribution Field -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label id="wpBookSourceLabel" for="wallpaperBookInput" class="block text-xs font-bold text-[#2B2723]">
+                                    1) 引述書名（顯示於金句下方）
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-[#6E675F] cursor-pointer select-none">
+                                    <input type="checkbox" id="showBookSource" checked onchange="renderWallpaper()" class="accent-[#6B8E78] w-3.5 h-3.5 rounded">
+                                    <span id="showBookSourceText">顯示書名出處</span>
+                                </label>
+                            </div>
+                            <input type="text" id="wallpaperBookInput" oninput="handleBookSourceEdit(this.value)"
+                                   class="w-full px-3.5 py-2 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-xs sm:text-sm text-[#2B2723] focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF]">
+                        </div>
+
+                        <!-- Font Style Options -->
+                        <div>
+                            <label id="wpFontLabel" class="block text-xs font-bold text-[#2B2723] mb-2">
+                                2) 金句字體與引號格式
+                            </label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" id="font-editorial" onclick="selectFontStyle('editorial')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="fontEdTitle" class="text-xs font-bold" style="font-family: 'Noto Serif TC', 'Playfair Display', serif;">📖 典雅書卷明體</div>
+                                    <div id="fontEdSub" class="text-[10px] text-[#8C857B] mt-0.5">手札引號「“ ”」</div>
+                                </button>
+                                <button type="button" id="font-modern" onclick="selectFontStyle('modern')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="fontModTitle" class="text-xs font-bold">✨ 俐落現代黑體</div>
+                                    <div id="fontModSub" class="text-[10px] text-[#8C857B] mt-0.5">清晰簡潔排版</div>
+                                </button>
+                                <button type="button" id="font-classic" onclick="selectFontStyle('classic')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="fontClsTitle" class="text-xs font-bold" style="font-family: 'Noto Serif TC', serif;">🖋️ 沉穩宋韻</div>
+                                    <div id="fontClsSub" class="text-[10px] text-[#8C857B] mt-0.5">經典閱讀質感</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Orientation -->
+                        <div>
+                            <label id="wpLabel2" class="block text-xs font-bold text-[#2B2723] mb-2">
+                                3) 文字排版方向
+                            </label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" id="orient-horizontal" onclick="setOrientation('horizontal')"
+                                        class="py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
+                                    <span id="orientHText">↔️ 橫排書寫</span>
+                                </button>
+                                <button type="button" id="orient-vertical" onclick="setOrientation('vertical')"
+                                        class="py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
+                                    <span id="orientVText">↕️ 直排書寫</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Background Style & Personal Photo Upload + Zoom/Pan -->
+                        <div>
+                            <label id="wpLabel3" class="block text-xs font-bold text-[#2B2723] mb-2">
+                                4) 桌布質感 / 插入個人相片
+                            </label>
+                            <div class="grid grid-cols-3 gap-2 mb-3">
+                                <button type="button" id="style-cute" onclick="selectTemplateStyle('cute')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="stylePaperTitle" class="text-xs font-bold">📜 暖米手札</div>
+                                    <div id="stylePaperSub" class="text-[10px] text-[#8C857B] mt-0.5">溫潤雙圓光暈</div>
+                                </button>
+                                <button type="button" id="style-literary" onclick="selectTemplateStyle('literary')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="styleLitTitle" class="text-xs font-bold">🌿 暖木文青</div>
+                                    <div id="styleLitSub" class="text-[10px] text-[#8C857B] mt-0.5">夕光木椅</div>
+                                </button>
+                                <button type="button" id="style-pro" onclick="selectTemplateStyle('pro')"
+                                        class="p-2.5 rounded-xl border text-left transition-all">
+                                    <div id="styleProTitle" class="text-xs font-bold">🖤 專業型格</div>
+                                    <div id="styleProSub" class="text-[10px] text-[#8C857B] mt-0.5">深邃黑金</div>
+                                </button>
+                            </div>
+
+                            <!-- Insert Personal Photo Spot -->
+                            <div id="imageInsertSpot"
+                                 onclick="triggerInsertImage()"
+                                 ondragover="handleImageDragOver(event)"
+                                 ondragleave="handleImageDragLeave(event)"
+                                 ondrop="handleImageDrop(event)"
+                                 role="button"
+                                 tabindex="0"
+                                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerInsertImage();}"
+                                 class="cursor-pointer p-3.5 rounded-xl border border-dashed border-[#CFC9BC] hover:border-[#6B8E78] bg-[#F9F8F4] hover:bg-[#F2F0E9] transition-all">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#E5E2DA] flex items-center justify-center text-[#6B8E78] shrink-0 overflow-hidden">
+                                            <i data-lucide="image-plus" class="w-4 h-4" id="insertedThumbIcon"></i>
+                                            <img id="insertedThumbImg" alt="Preview" class="hidden w-full h-full object-cover">
+                                        </div>
+                                        <div>
+                                            <div id="insertImgTitle" class="text-xs font-bold text-[#2B2723]">插入個人相片（點擊選擇或拖曳圖片）</div>
+                                            <div id="imageInsertStatus" class="text-[11px] text-[#8C857B] mt-0.5">支援 JPG、PNG、WebP；可自由放大縮小與移動構圖</div>
+                                        </div>
+                                    </div>
+                                    <span id="choosePhotoBtnText" class="px-3 py-1.5 rounded-full bg-[#332E29] text-[#FFFFFF] text-[11px] font-medium shrink-0">
+                                        選擇相片
+                                    </span>
+                                </div>
+                            </div>
+                            <input type="file" id="iphonePhotoInput" accept="image/*" class="sr-only" onchange="handleIphonePhotoImport(event)">
+
+                            <!-- Zoom In / Out + Horizontal & Vertical Pan Controls -->
+                            <div id="importedPhotoBar" class="hidden mt-2.5 p-3.5 rounded-xl bg-[#F7F6F2] border border-[#E5E2DA] space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span id="photoAdjustHeading" class="text-xs font-bold text-[#2B2723]">調整相片縮放與位置</span>
+                                    <div class="flex items-center gap-3">
+                                        <button type="button" onclick="resetPhotoTransform()" id="resetPhotoBtn" class="text-[11px] font-semibold text-[#6B8E78] hover:underline">
+                                            重設構圖
+                                        </button>
+                                        <button type="button" onclick="clearImportedPhoto()" id="removePhotoBtn" class="text-[11px] font-semibold text-[#C85A32] hover:underline">
+                                            移除相片
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-[#4A443E]">
+                                    <label class="flex flex-col gap-1">
+                                        <div class="flex justify-between">
+                                            <span id="photoZoomLabel">縮放比例</span>
+                                            <span id="photoZoomVal" class="font-semibold text-[#2B2723]">100%</span>
+                                        </div>
+                                        <input type="range" id="photoZoomRange" min="60" max="220" value="100" oninput="updatePhotoZoom(this.value)" class="w-full accent-[#6B8E78]">
+                                    </label>
+                                    <label class="flex flex-col gap-1">
+                                        <div class="flex justify-between">
+                                            <span id="photoPanXLabel">左右移動</span>
+                                            <span id="photoPanXVal" class="font-semibold text-[#2B2723]">0</span>
+                                        </div>
+                                        <input type="range" id="photoPanXRange" min="-100" max="100" value="0" oninput="updatePhotoPanX(this.value)" class="w-full accent-[#6B8E78]">
+                                    </label>
+                                    <label class="flex flex-col gap-1">
+                                        <div class="flex justify-between">
+                                            <span id="photoPanYLabel">上下移動</span>
+                                            <span id="photoPanYVal" class="font-semibold text-[#2B2723]">0</span>
+                                        </div>
+                                        <input type="range" id="photoPanYRange" min="-100" max="100" value="0" oninput="updatePhotoPanY(this.value)" class="w-full accent-[#6B8E78]">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-1">
+                            <label class="inline-flex items-center gap-2 text-xs text-[#6E675F] cursor-pointer select-none">
+                                <input type="checkbox" id="showClockGuide" checked onchange="renderWallpaper()" class="accent-[#6B8E78] w-3.5 h-3.5 rounded">
+                                <span id="clockGuideLabel">顯示上方鎖屏時鐘安全區（下載時自動隱藏）</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Live 9:16 Preview -->
+                    <div class="md:col-span-5 flex flex-col items-center bg-[#F7F6F2] rounded-2xl p-4 border border-[#EAE7DF]">
+                        <canvas id="wallpaperCanvas" width="1080" height="1920"
+                                class="w-[215px] sm:w-[235px] aspect-[9/16] rounded-[28px] shadow-xl bg-[#FAF4E8] border border-[#DCD7CC]"></canvas>
+
+                        <button type="button" onclick="downloadWallpaperPNG()"
+                                class="mt-4 w-full py-2.5 px-4 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] font-semibold text-xs sm:text-sm rounded-xl transition-colors flex items-center justify-center gap-2 shadow-2xs">
+                            <i data-lucide="image-down" class="w-4 h-4"></i>
+                            <span id="downloadWpBtnText">下載 9:16 鎖屏桌布 (PNG)</span>
+                        </button>
+                        <p id="safariTipText" class="text-[10px] text-[#8C857B] mt-2 text-center leading-relaxed">
+                            iPhone Safari 如未自動下載，可取消時鐘參考線後長按桌布儲存。
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <script>
+        let currentLang = "zh";
+        let currentBookKey = "Atomic Habits";
+        let currentBookTitleZh = "原子習慣";
+        let currentBookTitleEn = "Atomic Habits";
+        let currentPoints = [];
+        let tickedIndices = new Set();
+        const MAX_TICKS = 3;
+
+        let quoteChoices = [];
+        let activeQuoteIdx = 0;
+        let activeQuoteText = "";
+        let activeBookSource = "原子習慣";
+        let textOrientation = "horizontal";
+        let activeFontStyle = "editorial";
+        let activeStyle = "cute";
+
+        let importedPhoto = null;
+        let photoZoom = 1.0;
+        let photoPanX = 0;
+        let photoPanY = 0;
+
+        const i18n = {
+            zh: {
+                docTitle: "FastRead AI 高效說書 — 5 分鐘掌握核心觀點",
+                printBtn: "列印 / PDF",
+                langBtn: "EN",
+                heroTitle: "FastRead AI 高效說書",
+                heroSubtitle: "5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬成年讀者提醒桌布",
+                presetLabel: "熱門精選範例（免 API KEY 即刻體驗）",
+                preset1: "原子習慣",
+                preset2: "快思慢想",
+                preset3: "原則",
+                bookInputLabel: "想學習的書籍名稱",
+                bookInputPlaceholder: "輸入書名，例如：被討厭的勇氣 / 深度工作力",
+                apiKeyLabel: "DeepSeek API Key",
+                getKeyLink: "免費獲取 Key",
+                apiKeyPlaceholder: "貼上你的 DeepSeek API Key (sk-... 將自動儲存於瀏覽器)",
+                btnText: "AI 自動生成 10+ 核心摘要與實例",
+                btnLoading: "AI 正在提煉書籍精華與實例...",
+                step1Pill: "Step 1 · 挑出最有用的重點",
+                step1PrintTitle: "列印 / PDF",
+                step2Pill: "Step 2 · 確認已選重點並生成金句",
+                tickCounterPrefix: "已勾選最有共鳴的重點：",
+                tickCounterMid: " / 3 項",
+                tickSubHint: "（最多選 3 項，做減法才記得住）",
+                step2BtnText: "生成 3 款精華金句",
+                step2Loading: "提煉金句中...",
+                conceptLabel: "核心概念：",
+                exampleLabel: "生活 / 職場實例：",
+                step3Pill: "Step 3 · 選擇你最有共鳴的金句",
+                step3Title: "選擇你最有共鳴的金句",
+                step3Subtitle: "從 3 款提煉金句中擇一（亦可直接於下方修改文字），即時同步至 Step 4 桌布預覽",
+                wpLabel1: "點選 3 款精華金句之一（或直接編輯下方文字）",
+                step4Pill: "Step 4 · 匯出專屬手機鎖屏桌布",
+                wpSectionTitle: "匯出專屬手機鎖屏桌布",
+                wpSectionSubtitle: "自訂書名引述、直排／橫排、字體風格與個人相片縮放構圖，一鍵匯出 9:16 高畫質桌布",
+                wpBookSourceLabel: "1) 引述書名（顯示於金句下方）",
+                showBookSourceText: "顯示書名出處",
+                wpFontLabel: "2) 金句字體與引號格式",
+                fontEdTitle: "📖 典雅書卷明體",
+                fontEdSub: "手札引號「“ ”」",
+                fontModTitle: "✨ 俐落現代黑體",
+                fontModSub: "清晰簡潔排版",
+                fontClsTitle: "🖋️ 沉穩宋韻",
+                fontClsSub: "經典閱讀質感",
+                wpLabel2: "3) 文字排版方向",
+                orientHText: "↔️ 橫排書寫",
+                orientVText: "↕️ 直排書寫",
+                wpLabel3: "4) 桌布質感 / 插入個人相片",
+                stylePaperTitle: "📜 暖米手札",
+                stylePaperSub: "溫潤雙圓光暈",
+                styleLitTitle: "🌿 暖木文青",
+                styleLitSub: "夕光木椅",
+                styleProTitle: "🖤 專業型格",
+                styleProSub: "深邃黑金",
+                insertImgTitle: "插入個人相片（點擊選擇或拖曳圖片）",
+                imageInsertStatus: "支援 JPG、PNG、WebP；可自由放大縮小與移動構圖",
+                choosePhotoBtnText: "選擇相片",
+                photoAdjustHeading: "調整相片縮放與位置",
+                resetPhotoBtn: "重設構圖",
+                removePhotoBtn: "移除相片",
+                photoZoomLabel: "縮放比例",
+                photoPanXLabel: "左右移動",
+                photoPanYLabel: "上下移動",
+                clockGuideLabel: "顯示上方鎖屏時鐘安全區（下載時自動隱藏）",
+                downloadWpBtnText: "下載 9:16 鎖屏桌布 (PNG)",
+                safariTipText: "iPhone Safari 如未自動下載，可取消時鐘參考線後長按桌布儲存。",
+                maxTickAlert: "做減法才記得住！每本書最多勾選 3 個最有共鳴的重點喔。",
+                wallpaperTopNote: "閱讀筆記",
+                wallpaperSlogan: "以字會友，日日精進",
+                defaultQuote: "行為改變的底層是身份認同的改變。"
+            },
+            en: {
+                docTitle: "FastRead AI Book Digest — Grasp Core Insights in 5 Mins",
+                printBtn: "Print / PDF",
+                langBtn: "中文",
+                heroTitle: "FastRead AI Book Digest",
+                heroSubtitle: "Grasp core insights in 5 mins → Pick up to 3 takeaways → Create your lockscreen reminder wallpaper",
+                presetLabel: "Curated Bestsellers (Instant demo without API Key)",
+                preset1: "Atomic Habits",
+                preset2: "Thinking, Fast & Slow",
+                preset3: "Principles",
+                bookInputLabel: "Book Title",
+                bookInputPlaceholder: "Enter book title, e.g., Deep Work / The Courage to Be Disliked",
+                apiKeyLabel: "DeepSeek API Key",
+                getKeyLink: "Get Free Key",
+                apiKeyPlaceholder: "Paste your DeepSeek API Key (sk-... saved locally in browser)",
+                btnText: "Generate 10+ Core Takeaways & Real-Life Examples",
+                btnLoading: "Distilling insights & examples...",
+                step1Pill: "Step 1 · Pick Your Top Takeaways",
+                step1PrintTitle: "Print / PDF",
+                step2Pill: "Step 2 · Confirm Selected Takeaways & Generate Quotes",
+                tickCounterPrefix: "Selected resonant takeaways: ",
+                tickCounterMid: " / 3 items",
+                tickSubHint: "(Pick up to 3—less is more for retention)",
+                step2BtnText: "Generate 3 Refined Quotes",
+                step2Loading: "Crafting quotes...",
+                conceptLabel: "Core Concept: ",
+                exampleLabel: "Life / Work Example: ",
+                step3Pill: "Step 3 · Choose Your Most Resonant Quote",
+                step3Title: "Choose Your Most Resonant Quote",
+                step3Subtitle: "Select 1 of 3 distilled quotes (or edit directly below)—synced live with Step 4 wallpaper preview",
+                wpLabel1: "Pick 1 of 3 Refined Quotes (or edit directly below)",
+                step4Pill: "Step 4 · Export Your Lockscreen Wallpaper",
+                wpSectionTitle: "Export Your Lockscreen Wallpaper",
+                wpSectionSubtitle: "Customize book attribution, orientation, typography, and photo zoom/crop, then export your 9:16 wallpaper",
+                wpBookSourceLabel: "1) Book Attribution (Shown beneath quote)",
+                showBookSourceText: "Show book title",
+                wpFontLabel: "2) Quote Typography & Quotation Marks",
+                fontEdTitle: "📖 Editorial Serif",
+                fontEdSub: "Classic “ ” quotes",
+                fontModTitle: "✨ Modern Sans",
+                fontModSub: "Clean minimal look",
+                fontClsTitle: "🖋️ Classic Book",
+                fontClsSub: "Timeless literary",
+                wpLabel2: "3) Text Orientation",
+                orientHText: "↔️ Horizontal",
+                orientVText: "↕️ Vertical",
+                wpLabel3: "4) Wallpaper Texture / Insert Personal Photo",
+                stylePaperTitle: "📜 Warm Paper",
+                stylePaperSub: "Soft pastel circles",
+                styleLitTitle: "🌿 Literary Wood",
+                styleLitSub: "Warm desk",
+                styleProTitle: "🖤 Pro Dark",
+                styleProSub: "Charcoal & gold",
+                insertImgTitle: "Insert Personal Photo (Click or drop image)",
+                imageInsertStatus: "Supports JPG, PNG, WebP; zoom in/out and adjust position freely",
+                choosePhotoBtnText: "Choose Photo",
+                photoAdjustHeading: "Adjust Photo Zoom & Position",
+                resetPhotoBtn: "Reset Crop",
+                removePhotoBtn: "Remove Photo",
+                photoZoomLabel: "Zoom",
+                photoPanXLabel: "Horizontal",
+                photoPanYLabel: "Vertical",
+                clockGuideLabel: "Show lockscreen clock safe zone (auto-hidden on export)",
+                downloadWpBtnText: "Download 9:16 Wallpaper (PNG)",
+                safariTipText: "On iPhone Safari, uncheck the clock guide and long-press the image if needed.",
+                maxTickAlert: "Less is more! Please select up to 3 takeaways per book.",
+                wallpaperTopNote: "READING NOTE",
+                wallpaperSlogan: "Connect Through Words, Grow Every Day",
+                defaultQuote: "True behavior change is identity change."
+            }
+        };
+
+        const presetBooks = {
+            "Atomic Habits": {
+                titleZh: "原子習慣",
+                titleEn: "Atomic Habits",
+                points: [
+                    {
+                        titleZh: "1. 每天進步 1% 的複利效應",
+                        titleEn: "1. The Compound Effect of 1% Daily Improvements",
+                        conceptZh: "習慣是自我改善的複利。每天進步 1%，一年後你會進步 37 倍；反之每天退步 1%，一年後會趨近於零。",
+                        conceptEn: "Habits are the compound interest of self-improvement. Getting 1% better every day makes you 37 times better after one year.",
+                        exampleZh: "每天只讀書 10 頁或背 5 個單字，當下看似微不足道，但持續一年就能讀完十幾本書。",
+                        exampleEn: "Reading just 10 pages or learning 5 words a day feels tiny today, yet compounds into a dozen finished books in a year."
+                    },
+                    {
+                        titleZh: "2. 關注「系統」而非「目標」",
+                        titleEn: "2. Focus on Systems Rather Than Goals",
+                        conceptZh: "目標決定方向，但系統決定進展。過度關注結果容易帶來焦慮，建立良好的日常流程系統才能持續產生成果。",
+                        conceptEn: "Goals set direction, while systems drive progress. Obsessing over outcomes creates anxiety; daily processes create lasting change.",
+                        exampleZh: "減肥時不盯著「減重 5 公斤」，而是建立「每天晚餐後散步 20 分鐘、戒掉含糖飲料」的系統。",
+                        exampleEn: "Instead of fixating on losing 5 kg, build a daily system of walking 20 minutes after dinner and skipping sugary drinks."
+                    },
+                    {
+                        titleZh: "3. 改變行為最深層的方式是改變「身份認同」",
+                        titleEn: "3. True Behavior Change Is Identity Change",
+                        conceptZh: "不要聚焦於「你想達成什麼」，而是「你想成為怎樣的人」。每一次行動都是為你理想中的自己投下一票。",
+                        conceptEn: "Focus not on what you want to achieve, but on who you wish to become. Every action is a vote for your future identity.",
+                        exampleZh: "戒菸時別人遞菸，不說「我正在戒菸」，而是說「我不抽菸」——這代表身份的徹底轉變。",
+                        exampleEn: "When offered a cigarette, say 'I am not a smoker' rather than 'I am trying to quit'—shifting from effort to identity."
+                    },
+                    {
+                        titleZh: "4. 習慣迴路四大步驟：提示、渴望、回應、獎賞",
+                        titleEn: "4. The Four-Step Habit Loop: Cue, Craving, Response, Reward",
+                        conceptZh: "所有習慣都遵循這四個神經迴路。要建立好習慣：讓提示顯而易見、渴望有吸引力、回應簡單易行、獎賞令人滿足。",
+                        conceptEn: "Every habit follows Cue → Craving → Response → Reward. Make good habits obvious, attractive, easy, and satisfying.",
+                        exampleZh: "想養成喝水習慣：桌上放滿水瓶（提示）→ 買喜歡的保溫杯（渴望）→ 隨手就喝得到（回應）→ 記錄飲水成就（獎賞）。",
+                        exampleEn: "Keep a filled bottle on your desk (cue), use a favorite tumbler (craving), sip effortlessly (response), and track your streak (reward)."
+                    },
+                    {
+                        titleZh: "5. 第一法則：透過環境設計讓提示顯而易見",
+                        titleEn: "5. 1st Law: Design Your Environment to Make Cues Obvious",
+                        conceptZh: "環境是塑造人類行為的無形之手。減少對意志力的依賴，直接改變物理環境來觸發好習慣。",
+                        conceptEn: "Environment is the invisible hand shaping behavior. Rely less on willpower and redesign visual cues around you.",
+                        exampleZh: "想養成早起運動習慣，前一天晚上就把運動服、運動鞋放在床邊最明顯的位置。",
+                        exampleEn: "Lay out your workout clothes and running shoes beside your bed the night before."
+                    },
+                    {
+                        titleZh: "6. 習慣堆疊：把新習慣綁定在舊習慣上",
+                        titleEn: "6. Habit Stacking: Anchor New Habits onto Existing Ones",
+                        conceptZh: "利用大腦已經建立好的神經連結，用「做完［目前的習慣］之後，我會執行［新的習慣］」來建立自然節奏。",
+                        conceptEn: "Use the formula 'After [CURRENT HABIT], I will [NEW HABIT]' to piggyback on established daily routines.",
+                        exampleZh: "「每當我早上倒完第一杯咖啡後，我就會寫下今天最重要的 3 件工作事項。」",
+                        exampleEn: "'After I pour my morning coffee, I will write down my top 3 priorities for the day.'"
+                    },
+                    {
+                        titleZh: "7. 第二法則：利用誘因綑綁讓習慣有吸引力",
+                        titleEn: "7. 2nd Law: Use Temptation Bundling to Make Habits Attractive",
+                        conceptZh: "將「需要做的事」與「想要做的事」連結在一起，藉助多巴胺的預期心理提升執行動力。",
+                        conceptEn: "Pair an action you need to do with an action you want to do so anticipation drives consistency.",
+                        exampleZh: "規定自己只有在踩健身車運動時，才可以看最喜歡的 Netflix 影集或聽 Podcast。",
+                        exampleEn: "Only allow yourself to watch your favorite show or listen to a podcast while riding the stationary bike."
+                    },
+                    {
+                        titleZh: "8. 第三法則：降低阻力，讓行動簡單易行",
+                        titleEn: "8. 3rd Law: Reduce Friction to Make Action Effortless",
+                        conceptZh: "人類天性傾向省力。想養成好習慣，應專注於減少啟動該習慣的摩擦阻力，而不是勉強自己。",
+                        conceptEn: "Human behavior follows the law of least effort. Reduce the steps between you and good habits.",
+                        exampleZh: "想少滑手機、多讀書，就把社群 App 移到手機最後一頁資料夾，把閱讀 App 放在主畫面。",
+                        exampleEn: "Tuck social media apps inside a deep folder on your last screen and place your reading app on the home dock."
+                    },
+                    {
+                        titleZh: "9. 兩分鐘定律：新習慣的開始應控制在兩分鐘內",
+                        titleEn: "9. The Two-Minute Rule: Scale New Habits Down to Two Minutes",
+                        conceptZh: "習慣必須先被「建立」，然後才能被「優化」。先專注於「出現的藝術」，讓開始變得毫不費力。",
+                        conceptEn: "A habit must be established before it can be improved. Master the art of showing up first.",
+                        exampleZh: "覺得「每天做瑜伽 30 分鐘」太難？先改成「每天鋪開瑜伽墊」就好，只要鋪開墊子就算成功。",
+                        exampleEn: "Instead of 'do 30 minutes of yoga,' start with 'roll out my yoga mat'—showing up is the victory."
+                    },
+                    {
+                        titleZh: "10. 第四法則：設計即時回饋，讓獎賞令人滿足",
+                        titleEn: "10. 4th Law: Make Rewards Immediate So Habits Stick",
+                        conceptZh: "人類大腦偏好即時獎賞而非延遲回報。替長期才有效果的好習慣，加上當下的正向視覺回饋。",
+                        conceptEn: "What is immediately rewarded is repeated. Pair delayed-return habits with instant visual satisfaction.",
+                        exampleZh: "每次忍住不買手搖飲或衝動購物，就立刻轉帳 100 元到「旅遊基金」帳戶並看到餘額增加。",
+                        exampleEn: "Each time you skip an impulse purchase, immediately transfer $15 into a dedicated travel fund."
+                    }
+                ]
+            },
+            "Thinking, Fast and Slow": {
+                titleZh: "快思慢想",
+                titleEn: "Thinking, Fast and Slow",
+                points: [
+                    {
+                        titleZh: "1. 系統 1（直覺快思）與系統 2（理性慢想）的分工",
+                        titleEn: "1. System 1 (Fast Intuition) vs. System 2 (Slow Logic)",
+                        conceptZh: "系統 1 運作迅速、自動且省力，但容易受偏誤影響；系統 2 負責深度邏輯運算，但非常耗費精力且容易「懶惰」。",
+                        conceptEn: "System 1 operates automatically and effortlessly yet is bias-prone; System 2 handles deliberate logic but is energy-intensive.",
+                        exampleZh: "在空曠高速公路開車靠系統 1；在陌生窄巷倒車入庫時，系統 2 就會立刻接管大腦。",
+                        exampleEn: "Cruising on a familiar highway uses System 1; parallel parking in a tight alley wakes up System 2."
+                    },
+                    {
+                        titleZh: "2. 認知放鬆與曝光效應",
+                        titleEn: "2. Cognitive Ease & The Mere Exposure Effect",
+                        conceptZh: "大腦喜歡熟悉、容易處理的資訊。反覆出現的事物會讓人產生熟悉感，進而誤以為它是真實且安全的。",
+                        conceptEn: "Our brains equate familiarity with truth and safety—repeated exposure breeds effortless trust.",
+                        exampleZh: "廣告商不斷重複播放同一句標語，即使沒有提供實質證據，消費者也會不知不覺產生信任感。",
+                        exampleEn: "A catchy jingle repeated often feels trustworthy even without objective evidence."
+                    },
+                    {
+                        titleZh: "3. 錨定效應（Anchoring Effect）",
+                        titleEn: "3. The Anchoring Effect",
+                        conceptZh: "人們在評估數字或價格時，會過度依賴第一眼看到的初始資訊（錨點），即使該數字毫無參考價值。",
+                        conceptEn: "People rely heavily on the first number they encounter when estimating value, even if arbitrary.",
+                        exampleZh: "商店標示「原價 $3,000，特價 $990」，3,000 元成為錨點，讓你覺得 990 元極度划算。",
+                        exampleEn: "A '$300 marked down to $99' tag anchors your mind to $300 so $99 feels like a steal."
+                    },
+                    {
+                        titleZh: "4. 可得性捷思（Availability Heuristic）",
+                        titleEn: "4. The Availability Heuristic",
+                        conceptZh: "人們常根據「腦海中多容易想起某個例子」來判斷事件發生的機率，而非客觀統計數據。",
+                        conceptEn: "We judge the probability of an event by how vividly examples come to mind rather than base rates.",
+                        exampleZh: "剛看完空難新聞會覺得搭飛機很危險，但客觀統計上搭飛機遠比開車安全得多。",
+                        exampleEn: "Watching dramatic aviation news makes flying feel risky despite statistics proving it far safer than driving."
+                    },
+                    {
+                        titleZh: "5. 損失趨避（Loss Aversion）",
+                        titleEn: "5. Loss Aversion",
+                        conceptZh: "失去的痛苦大約是獲得同等快樂的兩倍。人們對「損失」的敏感度遠高於「獲利」。",
+                        conceptEn: "Psychologically, the pain of losing is roughly twice as powerful as the pleasure of gaining.",
+                        exampleZh: "在路上撿到 1,000 元的開心，往往抵銷不了遺失 1,000 元時的懊惱。",
+                        exampleEn: "Finding $100 rarely offsets the lingering sting of losing $100."
+                    },
+                    {
+                        titleZh: "6. 稟賦效應（Endowment Effect）",
+                        titleEn: "6. The Endowment Effect",
+                        conceptZh: "一旦我們擁有了某樣東西，就會賦予它比實際市價更高的情感價值，導致捨不得放手。",
+                        conceptEn: "Once we own something, we overvalue it compared to what we would pay to acquire it.",
+                        exampleZh: "衣櫃裡買了卻從未穿過的衣服，因為已經屬於自己，總覺得「以後可能穿得到」而捨不得斷捨離。",
+                        exampleEn: "Unworn clothes sit in your closet for years simply because parting with something you own feels like a loss."
+                    },
+                    {
+                        titleZh: "7. 沉沒成本謬誤（Sunk Cost Fallacy）",
+                        titleEn: "7. The Sunk Cost Fallacy",
+                        conceptZh: "人們常因為「已經投入了時間、金錢或感情」，而繼續加碼在一個明知錯誤的決定上。",
+                        conceptEn: "People continue investing in failing endeavors simply because of unrecoverable past costs.",
+                        exampleZh: "買票進電影院看了 30 分鐘發現極度難看，卻因為「已經花錢買票」而硬撐完剩下的兩小時。",
+                        exampleEn: "Sitting through a terrible two-hour movie just because you already paid for the ticket."
+                    },
+                    {
+                        titleZh: "8. 框架效應（Framing Effect）",
+                        titleEn: "8. The Framing Effect",
+                        conceptZh: "同一件事用不同的語言包裝，會引發截然不同的情緒反應與決策結果。",
+                        conceptEn: "Equivalent facts framed as gains versus losses trigger opposite risk preferences.",
+                        exampleZh: "醫師說「這項手術有 90% 存活率」令人安心；說「有 10% 死亡率」則令人恐懼卻步。",
+                        exampleEn: "'90% survival rate' reassures patients, while '10% mortality rate' triggers fear."
+                    },
+                    {
+                        titleZh: "9. 峰終定律（Peak-End Rule）",
+                        titleEn: "9. The Peak-End Rule",
+                        conceptZh: "記憶自我對一段體驗的整體評價，幾乎只取決於過程中的「最高峰時刻」與「結尾時刻」。",
+                        conceptEn: "Our remembering self judges an experience largely by its emotional peak and its ending.",
+                        exampleZh: "一場重要簡報或聚會的最後 5 分鐘收尾最有溫度，能大幅提升整體印象分。",
+                        exampleEn: "Ending a presentation or dinner on a warm, memorable note elevates the entire experience."
+                    },
+                    {
+                        titleZh: "10. 規劃謬誤與外部視角",
+                        titleEn: "10. The Planning Fallacy & Outside View",
+                        conceptZh: "人們在規劃專案時總是過度樂觀低估時間與成本。應參考同類專案歷史數據的「外部視角」來校準。",
+                        conceptEn: "We systematically underestimate timelines; counter optimism by checking base rates of similar past projects.",
+                        exampleZh: "預估 2 週能完成的專案，主動加上 30% 緩衝時間更貼近真實進度。",
+                        exampleEn: "Add a 30% buffer to projects you assume will take two weeks."
+                    }
+                ]
+            },
+            "Principles": {
+                titleZh: "原則",
+                titleEn: "Principles",
+                points: [
+                    {
+                        titleZh: "1. 痛苦 + 反思 = 進步",
+                        titleEn: "1. Pain + Reflection = Progress",
+                        conceptZh: "痛苦是成長的訊號。每次遇到挫折或失敗，只要能冷靜反思背後的原則，就能轉化為進化的養分。",
+                        conceptEn: "Pain is a signal that something needs to be learned; reflecting calmly turns setbacks into growth.",
+                        exampleZh: "專案卡關或溝通受挫後，寫下客觀復盤筆記而非陷入自責。",
+                        exampleEn: "After a setback, write a calm post-mortem note instead of dwelling on self-blame."
+                    },
+                    {
+                        titleZh: "2. 擁抱現實並妥善應對",
+                        titleEn: "2. Embrace Reality and Deal With It",
+                        conceptZh: "夢想 + 現實 + 決心 = 成功的人生。不逃避真相，看清客觀現狀才能找出最有效解法。",
+                        conceptEn: "Dreams + Reality + Determination = A Successful Life. Face facts clearly to design effective solutions.",
+                        exampleZh: "面對財務或職涯瓶頸時，先攤開真實數據盤點，再制定可行步驟。",
+                        exampleEn: "When facing a career or financial bottleneck, lay out the exact numbers before acting."
+                    },
+                    {
+                        titleZh: "3. 五步流程：目標 → 問題 → 診斷 → 計畫 → 執行",
+                        titleEn: "3. 5-Step Process: Goals → Problems → Diagnosis → Design → Execute",
+                        conceptZh: "將這五個步驟分開進行，尤其是不要跳過「診斷根本原因」就直接急著解決。",
+                        conceptEn: "Keep each step distinct—never jump to solutions before diagnosing the root cause.",
+                        exampleZh: "工作總加班時，先診斷是「流程冗餘」還是「優先級不清」，再調整排程。",
+                        exampleEn: "Before working longer hours, diagnose whether the bottleneck is unclear priorities or bloated workflows."
+                    },
+                    {
+                        titleZh: "4. 保持極度開明，問「他看到了什麼我沒看到的？」",
+                        titleEn: "4. Practice Radical Open-Mindedness",
+                        conceptZh: "承認自己存在盲點，把不同意見視為擴展認知邊界的禮物。",
+                        conceptEn: "Ask 'What is this person seeing that I am missing?' and treat disagreement as a way to spot blind spots.",
+                        exampleZh: "收到反對意見時先深呼吸追問細節，而不是第一時間急著辯護。",
+                        exampleEn: "When challenged, ask curious follow-up questions before defending your initial view."
+                    },
+                    {
+                        titleZh: "5. 做決策時要同時考量一階與二階結果",
+                        titleEn: "5. Weigh First-Order and Second-Order Consequences",
+                        conceptZh: "一階結果往往誘人，但二階與三階結果才決定長期的真正價值。",
+                        conceptEn: "First-order rewards are often tempting, while second-order consequences determine long-term success.",
+                        exampleZh: "熬夜滑手機一階結果是放鬆，二階結果是隔天專注力下降。",
+                        exampleEn: "Scrolling late at night feels relaxing now (1st order) but drains focus tomorrow (2nd order)."
+                    },
+                    {
+                        titleZh: "6. 可信度加權決策",
+                        titleEn: "6. Believability-Weighted Decision Making",
+                        conceptZh: "並非所有意見都具同等份量，應重視在該領域反覆驗證過能力者的推理過程。",
+                        conceptEn: "Give greater weight to people who have repeatedly succeeded at the task in question.",
+                        exampleZh: "學習新領域時，向有實戰成果的前輩請教決策邏輯，而非盲從網路傳言。",
+                        exampleEn: "Seek advice from practitioners with a proven track record rather than casual commentators."
+                    },
+                    {
+                        titleZh: "7. 把自己當成機器的設計者與觀察者",
+                        titleEn: "7. Look Down on Yourself and Your Machine",
+                        conceptZh: "跳脫當下情緒，像工程師檢視系統般客觀調整自己的習慣與工作流。",
+                        conceptEn: "Step back objectively to redesign your habits and workflows like an engineer tuning a system.",
+                        exampleZh: "每週日花 20 分鐘檢視本週時間分配，微調下週的專注時段。",
+                        exampleEn: "Spend 20 minutes each Sunday auditing your week and tuning next week's schedule."
+                    },
+                    {
+                        titleZh: "8. 極度求真與極度透明減少內耗",
+                        titleEn: "8. Radical Truth & Radical Transparency",
+                        conceptZh: "誠實且善意地把問題擺上檯面，遠比私下揣測更節省能量。",
+                        conceptEn: "Bringing issues into the open constructively saves energy compared to guesswork.",
+                        exampleZh: "在合作初期就坦誠對齊彼此的期望與底線，避免後續誤解。",
+                        exampleEn: "Align expectations and boundaries openly at the start of any collaboration."
+                    },
+                    {
+                        titleZh: "9. 理解認知偏好差異，適才適所",
+                        titleEn: "9. Understand Cognitive Wiring & Fit",
+                        conceptZh: "有人擅長宏觀發想，有人擅長嚴謹執行，認清自身特質並善用互補。",
+                        conceptEn: "Recognize whether you thrive in big-picture synthesis or detailed execution and complement accordingly.",
+                        exampleZh: "把瑣碎重複的行政流程交給自動化工具，把精力留給核心判斷。",
+                        exampleEn: "Automate repetitive tasks so your energy goes toward high-leverage judgment."
+                    },
+                    {
+                        titleZh: "10. 把每次重要領悟寫成可重複使用的個人原則",
+                        titleEn: "10. Systematize Learnings into Personal Principles",
+                        conceptZh: "當類似情境再次發生時，直接調用沉澱好的原則，做出一致且高品質的決定。",
+                        conceptEn: "Write down your decision rules so future choices become faster, calmer, and more consistent.",
+                        exampleZh: "建立個人的「購物冷靜期原則」或「閱讀篩選清單」。",
+                        exampleEn: "Maintain a personal checklist for major purchases, commitments, or reading choices."
+                    }
+                ]
+            }
+        };
+
+        window.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide) lucide.createIcons();
+            const savedKey = localStorage.getItem("fastread_deepseek_key");
+            if (savedKey) document.getElementById("apiKey").value = savedKey;
+
+            applyStaticLanguage();
+            loadPreset("Atomic Habits");
+        });
+
+        function t(key) {
+            return (i18n[currentLang] && i18n[currentLang][key]) || i18n.zh[key] || key;
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === "zh" ? "en" : "zh";
+
+            if (presetBooks[currentBookKey]) {
+                document.getElementById("bookInput").value = currentLang === "en" ? presetBooks[currentBookKey].titleEn : presetBooks[currentBookKey].titleZh;
+                activeBookSource = currentLang === "en" ? presetBooks[currentBookKey].titleEn : presetBooks[currentBookKey].titleZh;
+            } else {
+                activeBookSource = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
+            }
+            document.getElementById("wallpaperBookInput").value = activeBookSource;
+
+            applyStaticLanguage();
+            renderPoints();
+
+            if (!document.getElementById("wallpaperSection").classList.contains("hidden") && quoteChoices.length > 0) {
+                quoteChoices = quoteChoices.map((item) => {
+                    if (currentLang === "en" && item.quoteEn) {
+                        return { ...item, style: item.styleEn || item.style, quote: item.quoteEn };
+                    }
+                    if (currentLang === "zh" && item.quoteZh) {
+                        return { ...item, style: item.styleZh || item.style, quote: item.quoteZh };
+                    }
+                    return item;
+                });
+                activeQuoteText = (quoteChoices[activeQuoteIdx] && quoteChoices[activeQuoteIdx].quote) || activeQuoteText;
+                document.getElementById("customQuoteInput").value = activeQuoteText;
+                renderQuoteChoices();
+                renderWallpaper();
+            } else if (!document.getElementById("wallpaperSection").classList.contains("hidden")) {
+                renderWallpaper();
+            }
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function applyStaticLanguage() {
+            document.documentElement.lang = currentLang === "zh" ? "zh-HK" : "en";
+            document.title = t("docTitle");
+            document.getElementById("printBtnText").textContent = t("printBtn");
+            document.getElementById("langToggleBtn").textContent = t("langBtn");
+            document.getElementById("heroTitle").textContent = t("heroTitle");
+            document.getElementById("heroSubtitle").textContent = t("heroSubtitle");
+            document.getElementById("presetLabel").textContent = t("presetLabel");
+            document.getElementById("presetLabel1").textContent = t("preset1");
+            document.getElementById("presetLabel2").textContent = t("preset2");
+            document.getElementById("presetLabel3").textContent = t("preset3");
+            document.getElementById("bookInputLabel").textContent = t("bookInputLabel");
+            document.getElementById("bookInput").placeholder = t("bookInputPlaceholder");
+            document.getElementById("apiKeyLabel").textContent = t("apiKeyLabel");
+            document.getElementById("getKeyLink").querySelector("span").textContent = t("getKeyLink");
+            document.getElementById("apiKey").placeholder = t("apiKeyPlaceholder");
+            document.getElementById("btnText").textContent = t("btnText");
+
+            document.getElementById("step1Pill").textContent = t("step1Pill");
+            document.getElementById("step1PrintBtn").title = t("step1PrintTitle");
+            document.getElementById("summaryBookTitle").textContent = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
+            document.getElementById("step2Pill").textContent = t("step2Pill");
+            document.getElementById("step2BtnText").textContent = t("step2BtnText");
+
+            document.getElementById("step3Pill").textContent = t("step3Pill");
+            document.getElementById("step3Title").textContent = t("step3Title");
+            document.getElementById("step3Subtitle").textContent = t("step3Subtitle");
+            document.getElementById("wpLabel1").textContent = t("wpLabel1");
+
+            document.getElementById("step4Pill").textContent = t("step4Pill");
+            document.getElementById("wpSectionTitle").textContent = t("wpSectionTitle");
+            document.getElementById("wpSectionSubtitle").textContent = t("wpSectionSubtitle");
+            document.getElementById("wpBookSourceLabel").textContent = t("wpBookSourceLabel");
+            document.getElementById("showBookSourceText").textContent = t("showBookSourceText");
+            document.getElementById("wpFontLabel").textContent = t("wpFontLabel");
+            document.getElementById("fontEdTitle").textContent = t("fontEdTitle");
+            document.getElementById("fontEdSub").textContent = t("fontEdSub");
+            document.getElementById("fontModTitle").textContent = t("fontModTitle");
+            document.getElementById("fontModSub").textContent = t("fontModSub");
+            document.getElementById("fontClsTitle").textContent = t("fontClsTitle");
+            document.getElementById("fontClsSub").textContent = t("fontClsSub");
+            document.getElementById("wpLabel2").textContent = t("wpLabel2");
+            document.getElementById("orientHText").textContent = t("orientHText");
+            document.getElementById("orientVText").textContent = t("orientVText");
+            document.getElementById("wpLabel3").textContent = t("wpLabel3");
+            document.getElementById("stylePaperTitle").textContent = t("stylePaperTitle");
+            document.getElementById("stylePaperSub").textContent = t("stylePaperSub");
+            document.getElementById("styleLitTitle").textContent = t("styleLitTitle");
+            document.getElementById("styleLitSub").textContent = t("styleLitSub");
+            document.getElementById("styleProTitle").textContent = t("styleProTitle");
+            document.getElementById("styleProSub").textContent = t("styleProSub");
+            document.getElementById("insertImgTitle").textContent = t("insertImgTitle");
+            if (!importedPhoto) {
+                document.getElementById("imageInsertStatus").textContent = t("imageInsertStatus");
+            }
+            document.getElementById("choosePhotoBtnText").textContent = t("choosePhotoBtnText");
+            document.getElementById("photoAdjustHeading").textContent = t("photoAdjustHeading");
+            document.getElementById("resetPhotoBtn").textContent = t("resetPhotoBtn");
+            document.getElementById("removePhotoBtn").textContent = t("removePhotoBtn");
+            document.getElementById("photoZoomLabel").textContent = t("photoZoomLabel");
+            document.getElementById("photoPanXLabel").textContent = t("photoPanXLabel");
+            document.getElementById("photoPanYLabel").textContent = t("photoPanYLabel");
+            document.getElementById("clockGuideLabel").textContent = t("clockGuideLabel");
+            document.getElementById("downloadWpBtnText").textContent = t("downloadWpBtnText");
+            document.getElementById("safariTipText").textContent = t("safariTipText");
+
+            updateTickCounterUI();
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById("apiKey");
+            const icon = document.getElementById("eyeIcon");
+            if (input.type === "password") {
+                input.type = "text";
+                icon.setAttribute("data-lucide", "eye-off");
+            } else {
+                input.type = "password";
+                icon.setAttribute("data-lucide", "eye");
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function loadPreset(bookKey) {
+            const preset = presetBooks[bookKey];
+            if (!preset) return;
+            currentBookKey = bookKey;
+            currentBookTitleZh = preset.titleZh;
+            currentBookTitleEn = preset.titleEn;
+            const localizedBook = currentLang === "en" ? preset.titleEn : preset.titleZh;
+            document.getElementById("bookInput").value = localizedBook;
+            activeBookSource = localizedBook;
+            document.getElementById("wallpaperBookInput").value = localizedBook;
+
+            ["Atomic Habits", "Thinking, Fast and Slow", "Principles"].forEach(k => {
+                const btn = document.getElementById("preset-" + k);
+                if (!btn) return;
+                if (k === bookKey) {
+                    btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#EBF2ED] text-[#3E5C49] border border-[#6B8E78] transition-colors flex items-center gap-1.5";
+                } else {
+                    btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5";
+                }
+            });
+
+            currentPoints = preset.points;
+            tickedIndices.clear();
+            document.getElementById("wallpaperSection").classList.add("hidden");
+            document.getElementById("summaryBookTitle").textContent = localizedBook;
+            renderPoints();
+        }
+
+        async function generateSummary() {
+            const apiKey = document.getElementById("apiKey").value.trim();
+            const bookName = document.getElementById("bookInput").value.trim();
+            const statusDiv = document.getElementById("statusMsg");
+            const btnText = document.getElementById("btnText");
+            const btnSpinner = document.getElementById("btnSpinner");
+            const generateBtn = document.getElementById("generateBtn");
+
+            if (!apiKey) {
+                showStatus(statusDiv, currentLang === "zh" ? "請先輸入 DeepSeek API Key，或直接點擊上方「熱門精選範例」免 Key 體驗！" : "Please enter your DeepSeek API Key, or click one of the Curated Bestsellers above for an instant demo.", "error");
+                return;
+            }
+            if (!bookName) {
+                showStatus(statusDiv, currentLang === "zh" ? "請輸入想學習的書籍名稱！" : "Please enter a book title.", "error");
+                return;
+            }
+
+            localStorage.setItem("fastread_deepseek_key", apiKey);
+            generateBtn.disabled = true;
+            btnText.textContent = t("btnLoading");
+            btnSpinner.classList.remove("hidden");
+            statusDiv.classList.add("hidden");
+
+            const prompt = currentLang === "en"
+                ? `You are an expert executive book-summary curator. Summarize the book "${bookName}" into 10 actionable takeaways written in fluent, natural English (and also provide Traditional Chinese fields so toggling language works seamlessly).
+CRITICAL: Every "En" field MUST be 100% pure English with zero Chinese characters, and also provide the natural English book title in "bookTitleEn" and Traditional Chinese book title in "bookTitleZh".
+Return ONLY a valid JSON object with no markdown fences:
+{
+  "bookTitleEn": "English Book Title",
+  "bookTitleZh": "繁體中文書名",
+  "points": [
+    {
+      "titleEn": "1. Concise Actionable English Title",
+      "conceptEn": "Clear English core concept explanation (2-3 sentences).",
+      "exampleEn": "Practical everyday or workplace English example.",
+      "titleZh": "1. 精簡繁體中文標題",
+      "conceptZh": "清晰繁體中文核心概念說明。",
+      "exampleZh": "生活或職場實際繁體中文例子。"
+    }
+  ]
+}`
+                : `你是一位專為成年讀者提煉書籍精華的說書主編。請將《${bookName}》整理成 10 個具體可行的核心重點（同時提供繁體中文與自然流暢的英文欄位，方便一鍵切換語系）。
+重要：所有 "Zh" 欄位必須為純繁體中文（勿夾雜英文翻譯），所有 "En" 欄位必須為純英文（勿夾雜中文）。
+只回傳合法 JSON 物件，不要加任何 markdown 標記：
+{
+  "bookTitleZh": "繁體中文書名",
+  "bookTitleEn": "English Book Title",
+  "points": [
+    {
+      "titleZh": "1. 精簡繁體中文標題",
+      "conceptZh": "清晰繁體中文核心概念說明（2-3 句）。",
+      "exampleZh": "生活或職場實際繁體中文例子。",
+      "titleEn": "1. Concise Actionable English Title",
+      "conceptEn": "Clear English core concept explanation.",
+      "exampleEn": "Practical everyday or workplace English example."
+    }
+  ]
+}`;
+
+            try {
+                const response = await fetch("https://api.deepseek.com/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + apiKey
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: [
+                            { role: "system", content: "Return strictly valid JSON only. No markdown fences or commentary." },
+                            { role: "user", content: prompt }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error((data.error && data.error.message) || "DeepSeek API Error");
+                }
+
+                const rawText = data.choices[0].message.content.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+                const parsed = JSON.parse(rawText);
+                const pointsArr = Array.isArray(parsed) ? parsed : (parsed.points || []);
+
+                currentBookKey = bookName;
+                currentBookTitleZh = (!Array.isArray(parsed) && parsed.bookTitleZh) ? parsed.bookTitleZh : bookName;
+                currentBookTitleEn = (!Array.isArray(parsed) && parsed.bookTitleEn) ? parsed.bookTitleEn : bookName;
+
+                currentPoints = pointsArr.map((pt, i) => ({
+                    titleZh: pt.titleZh || `${i + 1}. 重點摘要`,
+                    titleEn: pt.titleEn || `${i + 1}. Key Takeaway`,
+                    conceptZh: pt.conceptZh || "",
+                    conceptEn: pt.conceptEn || "",
+                    exampleZh: pt.exampleZh || "",
+                    exampleEn: pt.exampleEn || ""
+                }));
+
+                const displayTitle = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
+                activeBookSource = displayTitle;
+                document.getElementById("wallpaperBookInput").value = displayTitle;
+                document.getElementById("summaryBookTitle").textContent = displayTitle;
+
+                tickedIndices.clear();
+                document.getElementById("wallpaperSection").classList.add("hidden");
+                renderPoints();
+                showStatus(statusDiv, currentLang === "zh" ? "✨ 摘要生成完成！請在下方勾選最多 3 個最有共鳴的重點。" : "✨ Summary ready! Tick up to 3 resonant takeaways below.", "success");
+            } catch (error) {
+                console.error(error);
+                showStatus(statusDiv, (currentLang === "zh" ? "生成失敗：" : "Error: ") + error.message, "error");
+            } finally {
+                generateBtn.disabled = false;
+                btnText.textContent = t("btnText");
+                btnSpinner.classList.add("hidden");
+            }
+        }
+
+        function renderPoints() {
+            const container = document.getElementById("pointsContainer");
+            container.innerHTML = "";
+
+            currentPoints.forEach((pt, idx) => {
+                const isTicked = tickedIndices.has(idx);
+                const titleText = currentLang === "en" ? (pt.titleEn || pt.titleZh) : (pt.titleZh || pt.titleEn);
+                const conceptText = currentLang === "en" ? (pt.conceptEn || pt.conceptZh) : (pt.conceptZh || pt.conceptEn);
+                const exampleText = currentLang === "en" ? (pt.exampleEn || pt.exampleZh) : (pt.exampleZh || pt.exampleEn);
+
+                const card = document.createElement("div");
+                card.className = isTicked
+                    ? "p-4 sm:p-5 rounded-2xl border-2 border-[#6B8E78] bg-[#EBF2ED]/55 transition-all cursor-pointer"
+                    : "p-4 sm:p-5 rounded-2xl border border-[#EAE7DF] bg-[#F9F8F4] hover:border-[#DCD7CC] transition-all cursor-pointer";
+
+                card.addEventListener("click", () => toggleTick(idx));
+
+                const checkboxHtml = isTicked
+                    ? `<span class="mt-0.5 w-5 h-5 rounded-md bg-[#6B8E78] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                           <svg viewBox="0 0 16 16" class="w-3.5 h-3.5" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                       </span>`
+                    : `<span class="mt-0.5 w-5 h-5 rounded-md border border-[#C8C2B6] bg-[#FFFFFF] shrink-0"></span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        ${checkboxHtml}
+                        <div class="flex-1">
+                            <h3 class="text-sm sm:text-base font-bold text-[#2B2723] leading-snug mb-2">${escapeHtml(titleText)}</h3>
+                            <p class="text-xs sm:text-[13px] text-[#4A443E] leading-relaxed mb-2.5">
+                                <span class="font-semibold text-[#2B2723]">${escapeHtml(t("conceptLabel"))}</span>${escapeHtml(conceptText)}
+                            </p>
+                            <div class="bg-[#FFFFFF] px-3 py-2 rounded-xl border-l-[3px] border-[#D9822B] text-xs text-[#5C554D] leading-relaxed">
+                                <span class="font-semibold text-[#2B2723]">💡 ${escapeHtml(t("exampleLabel"))}</span>${escapeHtml(exampleText)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            updateTickCounterUI();
+        }
+
+        function toggleTick(idx) {
+            if (tickedIndices.has(idx)) {
+                tickedIndices.delete(idx);
+            } else {
+                if (tickedIndices.size >= MAX_TICKS) {
+                    alert(t("maxTickAlert"));
+                    return;
+                }
+                tickedIndices.add(idx);
+            }
+            renderPoints();
+        }
+
+        function updateTickCounterUI() {
+            const count = tickedIndices.size;
+            document.getElementById("tickCounterText").textContent = t("tickCounterPrefix") + count + t("tickCounterMid");
+            document.getElementById("tickSubHint").textContent = t("tickSubHint");
+            document.getElementById("step2Btn").disabled = count === 0;
+        }
+
+        async function generateThreeQuotes() {
+            if (tickedIndices.size === 0) return;
+
+            const selectedPoints = Array.from(tickedIndices).map(i => currentPoints[i]);
+            const step2Btn = document.getElementById("step2Btn");
+            const step2BtnText = document.getElementById("step2BtnText");
+            const step2Spinner = document.getElementById("step2Spinner");
+
+            step2Btn.disabled = true;
+            step2BtnText.textContent = t("step2Loading");
+            step2Spinner.classList.remove("hidden");
+
+            const apiKey = document.getElementById("apiKey").value.trim();
+            let generated = null;
+
+            if (apiKey) {
+                const pointsSummary = selectedPoints.map((p, idx) =>
+                    `${idx + 1}. EN: ${p.titleEn} (${p.conceptEn}) | ZH: ${p.titleZh} (${p.conceptZh})`
+                ).join("\n");
+
+                const prompt = `Distill these selected book takeaways into 3 concise, memorable lockscreen quotes in BOTH English (10-18 words) and Traditional Chinese (14-24 characters), covering 3 tones: Actionable Reminder, Mindset Shift, and Literary Essence.
+Return ONLY a valid JSON array with no markdown:
+[
+  {"styleEn":"Actionable","quoteEn":"...","styleZh":"行動提醒","quoteZh":"..."},
+  {"styleEn":"Mindset","quoteEn":"...","styleZh":"思維轉念","quoteZh":"..."},
+  {"styleEn":"Essence","quoteEn":"...","styleZh":"文青沉澱","quoteZh":"..."}
+]
+
+Takeaways:
+${pointsSummary}`;
+
+                try {
+                    const response = await fetch("https://api.deepseek.com/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + apiKey
+                        },
+                        body: JSON.stringify({
+                            model: "deepseek-chat",
+                            messages: [
+                                { role: "system", content: "Return strictly valid JSON array only. No markdown." },
+                                { role: "user", content: prompt }
+                            ],
+                            temperature: 0.75
+                        })
+                    });
+                    const data = await response.json();
+                    if (response.ok) {
+                        const raw = data.choices[0].message.content.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            generated = parsed.slice(0, 3).map(q => ({
+                                styleEn: q.styleEn || "Quote",
+                                quoteEn: q.quoteEn || "",
+                                styleZh: q.styleZh || "精選金句",
+                                quoteZh: q.quoteZh || "",
+                                style: currentLang === "en" ? (q.styleEn || "Quote") : (q.styleZh || "精選金句"),
+                                quote: currentLang === "en" ? (q.quoteEn || q.quoteZh) : (q.quoteZh || q.quoteEn)
+                            }));
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Using local distilled quotes fallback:", e);
+                }
+            }
+
+            if (!generated) {
+                generated = buildLocalRefinedQuotes(selectedPoints);
+            }
+
+            quoteChoices = generated;
+            activeQuoteIdx = 0;
+            activeQuoteText = quoteChoices[0].quote;
+            document.getElementById("customQuoteInput").value = activeQuoteText;
+
+            activeBookSource = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
+            document.getElementById("wallpaperBookInput").value = activeBookSource;
+
+            const wpSection = document.getElementById("wallpaperSection");
+            wpSection.classList.remove("hidden");
+            applyFontButtons();
+            applyOrientationButtons();
+            applyStyleButtons();
+            renderQuoteChoices();
+            renderWallpaper();
+            wpSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            step2Btn.disabled = false;
+            step2BtnText.textContent = t("step2BtnText");
+            step2Spinner.classList.add("hidden");
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function buildLocalRefinedQuotes(selectedPoints) {
+            const cleanTitle = (str) => String(str || "").replace(/^\d+\.\s*/, "");
+            const first = selectedPoints[0];
+            const second = selectedPoints[1] || selectedPoints[0];
+            const third = selectedPoints[2] || selectedPoints[0];
+
+            const items = [
+                {
+                    styleEn: "Actionable",
+                    quoteEn: cleanTitle(first.titleEn || first.titleZh),
+                    styleZh: "行動提醒",
+                    quoteZh: cleanTitle(first.titleZh || first.titleEn)
+                },
+                {
+                    styleEn: "Mindset",
+                    quoteEn: cleanTitle(second.titleEn || second.titleZh),
+                    styleZh: "思維轉念",
+                    quoteZh: cleanTitle(second.titleZh || second.titleEn)
+                },
+                {
+                    styleEn: "Essence",
+                    quoteEn: cleanTitle(third.titleEn || third.titleZh),
+                    styleZh: "文青沉澱",
+                    quoteZh: cleanTitle(third.titleZh || third.titleEn)
+                }
+            ];
+
+            return items.map(it => ({
+                ...it,
+                style: currentLang === "en" ? it.styleEn : it.styleZh,
+                quote: currentLang === "en" ? it.quoteEn : it.quoteZh
+            }));
+        }
+
+        function renderQuoteChoices() {
+            const container = document.getElementById("quotesContainer");
+            container.innerHTML = "";
+            quoteChoices.forEach((item, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                const isSelected = idx === activeQuoteIdx;
+                btn.className = isSelected
+                    ? "w-full text-left px-3.5 py-2.5 rounded-xl border-2 border-[#6B8E78] bg-[#EBF2ED] transition-all"
+                    : "w-full text-left px-3.5 py-2.5 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F2F0E9] transition-all";
+                btn.innerHTML = `<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-[#FFFFFF] text-[#5B7B67] border border-[#DCE6DF] rounded-md mr-2">${escapeHtml(item.style || "Quote")}</span>
+                                 <span class="text-xs font-medium text-[#2B2723]">${escapeHtml(item.quote)}</span>`;
+                btn.addEventListener("click", () => {
+                    activeQuoteIdx = idx;
+                    activeQuoteText = item.quote;
+                    document.getElementById("customQuoteInput").value = activeQuoteText;
+                    renderQuoteChoices();
+                    renderWallpaper();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function handleCustomQuoteEdit(val) {
+            activeQuoteText = val;
+            renderWallpaper();
+        }
+
+        function handleBookSourceEdit(val) {
+            activeBookSource = val;
+            renderWallpaper();
+        }
+
+        function selectFontStyle(fontKey) {
+            activeFontStyle = fontKey;
+            applyFontButtons();
+            renderWallpaper();
+        }
+
+        function applyFontButtons() {
+            ["editorial", "modern", "classic"].forEach(f => {
+                const btn = document.getElementById("font-" + f);
+                if (!btn) return;
+                if (f === activeFontStyle) {
+                    btn.className = "p-2.5 rounded-xl border-2 border-[#6B8E78] bg-[#EBF2ED] text-[#2B2723] text-left transition-all";
+                } else {
+                    btn.className = "p-2.5 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F2F0E9] text-[#6E675F] text-left transition-all";
+                }
+            });
+        }
+
+        function setOrientation(mode) {
+            textOrientation = mode;
+            applyOrientationButtons();
+            renderWallpaper();
+        }
+
+        function applyOrientationButtons() {
+            const hBtn = document.getElementById("orient-horizontal");
+            const vBtn = document.getElementById("orient-vertical");
+            if (textOrientation === "horizontal") {
+                hBtn.className = "py-2.5 px-3 rounded-xl border-2 border-[#6B8E78] bg-[#EBF2ED] text-[#3E5C49] text-xs font-bold flex items-center justify-center gap-1.5 transition-all";
+                vBtn.className = "py-2.5 px-3 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F2F0E9] text-[#6E675F] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all";
+            } else {
+                vBtn.className = "py-2.5 px-3 rounded-xl border-2 border-[#6B8E78] bg-[#EBF2ED] text-[#3E5C49] text-xs font-bold flex items-center justify-center gap-1.5 transition-all";
+                hBtn.className = "py-2.5 px-3 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F2F0E9] text-[#6E675F] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all";
+            }
+        }
+
+        function selectTemplateStyle(styleKey) {
+            activeStyle = styleKey;
+            applyStyleButtons();
+            renderWallpaper();
+        }
+
+        function applyStyleButtons() {
+            ["cute", "literary", "pro"].forEach(s => {
+                const btn = document.getElementById("style-" + s);
+                if (!btn) return;
+                if (s === activeStyle) {
+                    btn.className = "p-2.5 rounded-xl border-2 border-[#6B8E78] bg-[#EBF2ED] text-[#2B2723] text-left transition-all";
+                } else {
+                    btn.className = "p-2.5 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F2F0E9] text-[#6E675F] text-left transition-all";
+                }
+            });
+        }
+
+        function triggerInsertImage() {
+            const input = document.getElementById("iphonePhotoInput");
+            if (!input) return;
+            input.value = "";
+            input.click();
+        }
+
+        function handleImageDragOver(event) {
+            event.preventDefault();
+            document.getElementById("imageInsertSpot").classList.add("border-[#6B8E78]", "bg-[#EBF2ED]");
+        }
+
+        function handleImageDragLeave(event) {
+            event.preventDefault();
+            document.getElementById("imageInsertSpot").classList.remove("border-[#6B8E78]", "bg-[#EBF2ED]");
+        }
+
+        function handleImageDrop(event) {
+            event.preventDefault();
+            document.getElementById("imageInsertSpot").classList.remove("border-[#6B8E78]", "bg-[#EBF2ED]");
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if (file) loadImageFile(file);
+        }
+
+        function handleIphonePhotoImport(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) loadImageFile(file);
+        }
+
+        function loadImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                const img = new Image();
+                img.onload = function() {
+                    importedPhoto = img;
+                    photoZoom = 1.0;
+                    photoPanX = 0;
+                    photoPanY = 0;
+                    document.getElementById("photoZoomRange").value = 100;
+                    document.getElementById("photoZoomVal").textContent = "100%";
+                    document.getElementById("photoPanXRange").value = 0;
+                    document.getElementById("photoPanXVal").textContent = "0";
+                    document.getElementById("photoPanYRange").value = 0;
+                    document.getElementById("photoPanYVal").textContent = "0";
+
+                    const thumbImg = document.getElementById("insertedThumbImg");
+                    const thumbIcon = document.getElementById("insertedThumbIcon");
+                    thumbImg.src = dataUrl;
+                    thumbImg.classList.remove("hidden");
+                    thumbIcon.classList.add("hidden");
+                    document.getElementById("importedPhotoBar").classList.remove("hidden");
+                    document.getElementById("imageInsertStatus").textContent = file.name;
+                    renderWallpaper();
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updatePhotoZoom(val) {
+            photoZoom = parseInt(val, 10) / 100;
+            document.getElementById("photoZoomVal").textContent = val + "%";
+            renderWallpaper();
+        }
+
+        function updatePhotoPanX(val) {
+            photoPanX = parseInt(val, 10);
+            document.getElementById("photoPanXVal").textContent = val;
+            renderWallpaper();
+        }
+
+        function updatePhotoPanY(val) {
+            photoPanY = parseInt(val, 10);
+            document.getElementById("photoPanYVal").textContent = val;
+            renderWallpaper();
+        }
+
+        function resetPhotoTransform() {
+            photoZoom = 1.0;
+            photoPanX = 0;
+            photoPanY = 0;
+            document.getElementById("photoZoomRange").value = 100;
+            document.getElementById("photoZoomVal").textContent = "100%";
+            document.getElementById("photoPanXRange").value = 0;
+            document.getElementById("photoPanXVal").textContent = "0";
+            document.getElementById("photoPanYRange").value = 0;
+            document.getElementById("photoPanYVal").textContent = "0";
+            renderWallpaper();
+        }
+
+        function clearImportedPhoto() {
+            importedPhoto = null;
+            resetPhotoTransform();
+            document.getElementById("iphonePhotoInput").value = "";
+            document.getElementById("importedPhotoBar").classList.add("hidden");
+            document.getElementById("insertedThumbImg").classList.add("hidden");
+            document.getElementById("insertedThumbIcon").classList.remove("hidden");
+            document.getElementById("imageInsertStatus").textContent = t("imageInsertStatus");
+            renderWallpaper();
+        }
+
+        function renderWallpaper(cleanExport = false) {
+            const canvas = document.getElementById("wallpaperCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width;
+            const H = canvas.height;
+            const textToDraw = (activeQuoteText && activeQuoteText.trim()) ? activeQuoteText.trim() : t("defaultQuote");
+            const showBook = document.getElementById("showBookSource") && document.getElementById("showBookSource").checked;
+            const bookText = showBook ? (activeBookSource || "").trim() : "";
+
+            ctx.clearRect(0, 0, W, H);
+
+            if (importedPhoto) {
+                drawImportedPhotoWithStyle(ctx, W, H, importedPhoto, activeStyle);
+            } else if (activeStyle === "cute") {
+                drawWarmPaperTemplate(ctx, W, H);
+            } else if (activeStyle === "pro") {
+                drawProTemplate(ctx, W, H);
+            } else {
+                drawLiteraryTemplate(ctx, W, H);
+            }
+
+            const isLightBg = !importedPhoto && activeStyle === "cute";
+
+            if (textOrientation === "vertical" && !isMostlyLatin(textToDraw)) {
+                drawVerticalQuote(ctx, W, H, textToDraw, bookText, isLightBg);
+            } else {
+                drawHorizontalQuote(ctx, W, H, textToDraw, bookText, isLightBg);
+            }
+
+            drawBottomBrandFooter(ctx, W, H, isLightBg);
+
+            const showGuide = document.getElementById("showClockGuide") && document.getElementById("showClockGuide").checked;
+            if (showGuide && !cleanExport) {
+                drawClockSafeZoneGuide(ctx, W, H, isLightBg);
+            }
+        }
+
+        function isMostlyLatin(str) {
+            const asciiLetters = (str.match(/[A-Za-z]/g) || []).length;
+            return asciiLetters > str.length * 0.45;
+        }
+
+        function getFormattedDateDot() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            return `${y}.${m}.${d}`;
+        }
+
+        function drawWarmPaperTemplate(ctx, W, H) {
+            ctx.fillStyle = "#FAF4E8";
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.fillStyle = "#F5E6D3";
+            ctx.beginPath();
+            ctx.arc(W - 140, 120, 280, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#EAE7D9";
+            ctx.beginPath();
+            ctx.arc(150, H - 150, 310, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.fillStyle = "#9C8F82";
+            ctx.font = "600 24px 'Inter', 'Noto Sans TC', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(t("wallpaperTopNote"), 95, 165);
+
+            ctx.textAlign = "right";
+            ctx.font = "500 24px 'Noto Serif TC', serif";
+            ctx.fillText(getFormattedDateDot(), W - 95, 165);
+            ctx.restore();
+        }
+
+        function drawLiteraryTemplate(ctx, W, H) {
+            const grad = ctx.createLinearGradient(0, 0, W, H);
+            grad.addColorStop(0, "#241C16");
+            grad.addColorStop(0.55, "#2E241C");
+            grad.addColorStop(1, "#1A1410");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            const sun = ctx.createLinearGradient(0, 750, W, 1650);
+            sun.addColorStop(0, "rgba(245, 202, 148, 0.03)");
+            sun.addColorStop(0.5, "rgba(245, 202, 148, 0.14)");
+            sun.addColorStop(1, "rgba(245, 202, 148, 0.02)");
+            ctx.fillStyle = sun;
+            ctx.beginPath();
+            ctx.moveTo(0, 820);
+            ctx.lineTo(W, 690);
+            ctx.lineTo(W, 1720);
+            ctx.lineTo(0, 1850);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#5C3A22";
+            roundRect(ctx, 880, 1080, 88, 840, 24);
+            ctx.fill();
+            roundRect(ctx, 515, 1115, 74, 805, 20);
+            ctx.fill();
+            ctx.fillStyle = "#684227";
+            roundRect(ctx, 505, 1110, 470, 145, 36);
+            ctx.fill();
+            ctx.fillStyle = "#221B15";
+            roundRect(ctx, 610, 1155, 235, 52, 26);
+            ctx.fill();
+        }
+
+        function drawProTemplate(ctx, W, H) {
+            const grad = ctx.createLinearGradient(0, 0, W, H);
+            grad.addColorStop(0, "#1C1916");
+            grad.addColorStop(0.6, "#141210");
+            grad.addColorStop(1, "#0C0B09");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = "rgba(217, 130, 43, 0.06)";
+            ctx.lineWidth = 1.5;
+            for (let x = 90; x < W; x += 90) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = 90; y < H; y += 90) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawImportedPhotoWithStyle(ctx, W, H, img, styleKey) {
+            const imgRatio = img.width / img.height;
+            const canvasRatio = W / H;
+            let baseW, baseH;
+
+            if (imgRatio > canvasRatio) {
+                baseH = H;
+                baseW = H * imgRatio;
+            } else {
+                baseW = W;
+                baseH = W / imgRatio;
+            }
+
+            const drawW = baseW * photoZoom;
+            const drawH = baseH * photoZoom;
+
+            ctx.fillStyle = styleKey === "cute" ? "#FAF4E8" : "#161310";
+            ctx.fillRect(0, 0, W, H);
+
+            const centerX = (W - drawW) / 2;
+            const centerY = (H - drawH) / 2;
+            const shiftX = (photoPanX / 100) * (W * 0.45);
+            const shiftY = (photoPanY / 100) * (H * 0.45);
+
+            ctx.drawImage(img, centerX + shiftX, centerY + shiftY, drawW, drawH);
+
+            const tintMap = {
+                cute: "rgba(250, 244, 232, 0.24)",
+                literary: "rgba(36, 26, 18, 0.34)",
+                pro: "rgba(12, 10, 9, 0.45)"
+            };
+            ctx.fillStyle = tintMap[styleKey] || "rgba(15, 12, 10, 0.32)";
+            ctx.fillRect(0, 0, W, H);
+
+            const scrim = ctx.createLinearGradient(0, 0, 0, H);
+            scrim.addColorStop(0, "rgba(15, 12, 10, 0.36)");
+            scrim.addColorStop(0.5, "rgba(15, 12, 10, 0.34)");
+            scrim.addColorStop(1, "rgba(15, 12, 10, 0.48)");
+            ctx.fillStyle = scrim;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        function getQuoteFontSpec(isVertical) {
+            if (activeFontStyle === "modern") {
+                return {
+                    weight: "700",
+                    size: isVertical ? 52 : 50,
+                    family: "'Inter', 'Noto Sans TC', sans-serif"
+                };
+            }
+            if (activeFontStyle === "classic") {
+                return {
+                    weight: "700",
+                    size: isVertical ? 54 : 52,
+                    family: "'Noto Serif TC', 'Playfair Display', serif"
+                };
+            }
+            return {
+                weight: "900",
+                size: isVertical ? 56 : 56,
+                family: "'Noto Serif TC', 'Playfair Display', serif"
+            };
+        }
+
+        function drawHorizontalQuote(ctx, W, H, text, bookText, isLightBg) {
+            const spec = getQuoteFontSpec(false);
+            const textColor = isLightBg ? "#3D2E22" : "#FAF6F0";
+            const accentColor = "#E5BA8C";
+            const bookColor = isLightBg ? "#7D6F63" : "#DDD3C5";
+
+            ctx.save();
+            ctx.textAlign = "center";
+
+            ctx.fillStyle = accentColor;
+            ctx.font = "700 84px 'Playfair Display', 'Noto Serif TC', serif";
+            ctx.fillText("“", W / 2 + 24, 710);
+
+            ctx.fillStyle = textColor;
+            ctx.font = `${spec.weight} ${spec.size}px ${spec.family}`;
+            if (!isLightBg) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+                ctx.shadowBlur = 12;
+            }
+
+            const lines = wrapLines(ctx, text, 820);
+            const lineH = 84;
+            const startY = 820;
+
+            lines.forEach((line, idx) => {
+                ctx.fillText(line, W / 2, startY + idx * lineH);
+            });
+
+            ctx.shadowBlur = 0;
+
+            const lastLineY = startY + (lines.length - 1) * lineH;
+            const barY = lastLineY + 52;
+            ctx.fillStyle = accentColor;
+            roundRect(ctx, W / 2 - 42, barY, 84, 7, 3.5);
+            ctx.fill();
+
+            if (bookText) {
+                ctx.fillStyle = bookColor;
+                ctx.font = "500 30px 'Noto Serif TC', 'Playfair Display', serif";
+                const formattedBook = currentLang === "zh" ? `——《${bookText}》` : `—— ${bookText}`;
+                ctx.fillText(formattedBook, W / 2, barY + 66);
+            }
+
+            ctx.restore();
+        }
+
+        function drawVerticalQuote(ctx, W, H, text, bookText, isLightBg) {
+            const spec = getQuoteFontSpec(true);
+            const textColor = isLightBg ? "#3D2E22" : "#FAF6F0";
+            const accentColor = "#E5BA8C";
+            const bookColor = isLightBg ? "#7D6F63" : "#DDD3C5";
+
+            const cols = splitVerticalColumns(text, 9).slice(0, 4);
+            const colStep = 88;
+            const rowStep = 68;
+            const startRightX = W / 2 + ((cols.length - 1) * colStep) / 2;
+            const topY = 690;
+
+            ctx.save();
+            ctx.textAlign = "center";
+
+            ctx.fillStyle = accentColor;
+            ctx.font = "700 72px 'Playfair Display', 'Noto Serif TC', serif";
+            ctx.fillText("“", startRightX, topY - 62);
+
+            ctx.fillStyle = textColor;
+            ctx.font = `${spec.weight} ${spec.size}px ${spec.family}`;
+            if (!isLightBg) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+                ctx.shadowBlur = 12;
+            }
+
+            let maxRows = 0;
+            cols.forEach((col, cIdx) => {
+                if (col.length > maxRows) maxRows = col.length;
+                const cx = startRightX - cIdx * colStep;
+                col.forEach((ch, rIdx) => {
+                    const cy = topY + rIdx * rowStep;
+                    ctx.fillText(ch, cx, cy);
+                });
+            });
+
+            ctx.shadowBlur = 0;
+
+            const bottomY = topY + (maxRows - 1) * rowStep + 56;
+            ctx.fillStyle = accentColor;
+            roundRect(ctx, W / 2 - 42, bottomY, 84, 7, 3.5);
+            ctx.fill();
+
+            if (bookText) {
+                ctx.fillStyle = bookColor;
+                ctx.font = "500 30px 'Noto Serif TC', 'Playfair Display', serif";
+                const formattedBook = currentLang === "zh" ? `——《${bookText}》` : `—— ${bookText}`;
+                ctx.fillText(formattedBook, W / 2, bottomY + 64);
+            }
+
+            ctx.restore();
+        }
+
+        function drawBottomBrandFooter(ctx, W, H, isLightBg) {
+            const cx = W / 2;
+            const iconSize = 96;
+            const iconX = cx - iconSize / 2;
+            const iconY = H - 325;
+
+            ctx.save();
+
+            ctx.fillStyle = "#FDF4D7";
+            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
+            ctx.fill();
+
+            ctx.save();
+            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
+            ctx.clip();
+            ctx.fillStyle = "#F7E7B8";
+            const cell = 24;
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if ((r + c) % 2 === 1) {
+                        ctx.fillRect(iconX + c * cell, iconY + r * cell, cell, cell);
+                    }
+                }
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = "#E8CE82";
+            ctx.lineWidth = 3;
+            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
+            ctx.stroke();
+
+            ctx.fillStyle = "#F0935B";
+            ctx.beginPath();
+            ctx.arc(cx, iconY + 46, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#6B4C35";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx, iconY + 18, 5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx, iconY + 8);
+            ctx.lineTo(cx, iconY + 11);
+            ctx.moveTo(cx - 9, iconY + 13);
+            ctx.lineTo(cx - 6, iconY + 15);
+            ctx.moveTo(cx + 9, iconY + 13);
+            ctx.lineTo(cx + 6, iconY + 15);
+            ctx.stroke();
+
+            ctx.fillStyle = "#2B2723";
+            ctx.beginPath();
+            ctx.arc(cx - 7, iconY + 43, 2.3, 0, Math.PI * 2);
+            ctx.arc(cx + 7, iconY + 43, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#2B2723";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(cx, iconY + 47, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            ctx.fillStyle = "#9ED8DB";
+            ctx.strokeStyle = "#2B2723";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 16, iconY + 56);
+            ctx.lineTo(cx, iconY + 59);
+            ctx.lineTo(cx + 16, iconY + 56);
+            ctx.lineTo(cx + 16, iconY + 72);
+            ctx.lineTo(cx, iconY + 75);
+            ctx.lineTo(cx - 16, iconY + 72);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(cx, iconY + 59);
+            ctx.lineTo(cx, iconY + 75);
+            ctx.stroke();
+
+            ctx.fillStyle = isLightBg ? "#332E29" : "#FAF6F0";
+            ctx.font = "700 32px 'Inter', 'Noto Sans TC', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Fastreadai", cx, iconY + iconSize + 54);
+
+            ctx.fillStyle = isLightBg ? "#8C857B" : "#D5CCC0";
+            ctx.font = "500 24px 'Noto Sans TC', 'Inter', sans-serif";
+            ctx.fillText(t("wallpaperSlogan"), cx, iconY + iconSize + 98);
+
+            ctx.restore();
+        }
+
+        function drawClockSafeZoneGuide(ctx, W, H, isLightBg) {
+            ctx.save();
+            ctx.fillStyle = isLightBg ? "rgba(43, 39, 35, 0.05)" : "rgba(255, 255, 255, 0.08)";
+            ctx.fillRect(0, 0, W, 520);
+            ctx.strokeStyle = isLightBg ? "rgba(43, 39, 35, 0.25)" : "rgba(255, 255, 255, 0.35)";
+            ctx.setLineDash([12, 10]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(40, 520);
+            ctx.lineTo(W - 40, 520);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = isLightBg ? "rgba(43, 39, 35, 0.4)" : "rgba(255, 255, 255, 0.48)";
+            ctx.textAlign = "center";
+            ctx.font = "600 36px 'Montserrat', sans-serif";
+            ctx.fillText("Tue 8 Dec", W / 2, 235);
+            ctx.font = "700 205px 'Montserrat', sans-serif";
+            ctx.fillText("4:39", W / 2, 435);
+            ctx.restore();
+        }
+
+        function splitVerticalColumns(text, maxChars) {
+            const cols = [];
+            let cur = [];
+            const attach = { "，": 1, "。": 1, "、": 1, "！": 1, "？": 1, "；": 1, "：": 1, "」": 1, "』": 1, "）": 1 };
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (cur.length >= maxChars) {
+                    if (attach[ch]) {
+                        cur.push(ch);
+                        cols.push(cur);
+                        cur = [];
+                    } else {
+                        cols.push(cur);
+                        cur = [ch];
+                    }
+                } else {
+                    cur.push(ch);
+                }
+            }
+            if (cur.length > 0) cols.push(cur);
+            return cols;
+        }
+
+        function wrapLines(ctx, text, maxWidth) {
+            const lines = [];
+            let current = "";
+            const words = text.includes(" ") ? text.split(" ") : text.split("");
+            const joiner = text.includes(" ") ? " " : "";
+            for (let i = 0; i < words.length; i++) {
+                const token = words[i];
+                const test = current ? (current + joiner + token) : token;
+                if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+                    lines.push(current);
+                    current = token;
+                } else {
+                    current = test;
+                }
+            }
+            if (current) lines.push(current);
+            return lines;
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function downloadWallpaperPNG() {
+            const canvas = document.getElementById("wallpaperCanvas");
+            renderWallpaper(true);
+            const link = document.createElement("a");
+            link.download = "FastReadAI_Wallpaper_" + Date.now() + ".png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            renderWallpaper(false);
+        }
+
+        function showStatus(el, msg, type) {
+            el.textContent = msg;
+            el.className = "text-center text-xs py-2.5 px-3.5 mt-3 rounded-xl " + (type === "success" ? "bg-[#EBF2ED] text-[#4E6E5A]" : "bg-[#FBECE8] text-[#B84A32]");
+            el.classList.remove("hidden");
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
