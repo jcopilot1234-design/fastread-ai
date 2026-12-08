@@ -87,7 +87,7 @@ export default async function handler(req, res) {
           ? `Based on the book "${cleanBookTitle}" and these selected takeaways: ${JSON.stringify(selectedPoints)}, craft 3 memorable golden quotes. Return JSON: {"quotes": ["...", "...", "..."]}.`
           : `根據書籍《${cleanBookTitle}》及以下已選重點：${JSON.stringify(selectedPoints)}，提煉3句最有共鳴的精華金句。請以JSON格式回覆：{"quotes": ["...", "...", "..."]}。`
         : lang === 'en'
-          ? `Summarize the book "${cleanBookTitle}" into 5 core takeaways (each with "title", "concept", and "example") plus 3 golden quotes ("quotes"). Return JSON with keys: "book_title_en", "book_title_zh", "points" (array of objects), and "quotes" (array of strings).`
+          ? `Summarize the book "${cleanBookTitle}" into 10 core takeaways (each with "title", "concept", and "example") plus 3 golden quotes ("quotes"). Return JSON with keys: "book_title_en", "book_title_zh", "points" (array of objects), and "quotes" (array of strings).`
           : `請為書籍《${cleanBookTitle}》提煉5個核心重點（每個包含"title"、"concept"、"example"）及3句精華金句（"quotes"）。請以JSON格式回覆，包含欄位："book_title_zh"、"book_title_en"、"points"（物件陣列）、"quotes"（字串陣列）。`;
 
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
