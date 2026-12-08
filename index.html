@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastRead AI 高效說書 — 5 分鐘掌握核心觀點</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-canvas: #F9F8F4;
+            --surface-white: #FFFFFF;
+            --surface-soft: #F7F6F2;
+            --border-subtle: #EAE7DF;
+            --border-strong: #DCD7CC;
+            --ink-espresso: #332E29;
+            --ink-charcoal: #2B2723;
+            --ink-muted: #8C857B;
+            --accent-amber: #D9822B;
+            --accent-amber-soft: #FAF0E2;
+            --accent-sage: #6B8E78;
+            --accent-sage-hover: #5B7B67;
+            --accent-sage-soft: #EBF2ED;
+        }
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--ink-charcoal);
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .journal-card {
+            background-color: var(--surface-white);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 2px 10px -2px rgba(51, 46, 41, 0.03);
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #FFFFFF !important; }
+            .journal-card { box-shadow: none !important; border: 1px solid #DDD !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Top Warm Bar with One-Click EN / 中文 Toggle -->
+    <header class="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#EAE7DF] no-print">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#6B8E78]"></span>
+                <span class="text-xs font-semibold tracking-wide text-[#8C857B]">Fastreadai</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="quotaBadge" class="hidden px-2.5 py-1 rounded-full bg-[#EBF2ED] text-[#5B7B67] text-[11px] font-semibold"></span>
+                <button type="button" onclick="window.print()" id="printHeaderBtn"
+                        class="h-8 px-3 rounded-full border border-[#E5E2DA] bg-[#FFFFFF] hover:bg-[#F7F6F2] text-[#4A443E] text-xs font-medium flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span id="printBtnText">列印 / PDF</span>
+                </button>
+                <button type="button" onclick="toggleLanguage()" id="langToggleBtn"
+                        class="h-8 px-3.5 rounded-full bg-[#332E29] hover:bg-[#231F1B] text-[#FFFFFF] text-xs font-semibold tracking-wide transition-colors shadow-2xs">
+                    EN
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
+
+        <!-- Centered Hero Header -->
+        <section class="text-center mb-7">
+            <div class="w-12 h-12 rounded-2xl bg-[#6B8E78] text-[#FFFFFF] flex items-center justify-center mx-auto mb-3.5 shadow-sm">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h1 id="heroTitle" class="text-2xl sm:text-[28px] font-bold text-[#2B2723] tracking-tight">
+                FastRead AI 高效說書
+            </h1>
+            <p id="heroSubtitle" class="text-xs sm:text-sm text-[#8C857B] mt-1.5">
+                5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬成年讀者提醒桌布
+            </p>
+        </section>
+
+        <!-- Input & AI Generation Card -->
+        <section class="journal-card rounded-2xl p-5 sm:p-6 mb-6 no-print">
+            <!-- Preset Books -->
+            <div class="mb-4">
+                <div id="presetLabel" class="text-xs font-medium text-[#8C857B] mb-2">
+                    熱門精選範例（點選載入書名，搭配邀請碼即可生成）
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="loadPreset('Atomic Habits')" id="preset-Atomic Habits"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>📘</span>
+                        <span id="presetLabel1">原子習慣</span>
+                    </button>
+                    <button type="button" onclick="loadPreset('Thinking, Fast and Slow')" id="preset-Thinking, Fast and Slow"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>🧠</span>
+                        <span id="presetLabel2">快思慢想</span>
+                    </button>
+                    <button type="button" onclick="loadPreset('Principles')" id="preset-Principles"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#F7F6F2] hover:bg-[#EFECE4] text-[#2B2723] border border-[#E5E2DA] transition-colors flex items-center gap-1.5">
+                        <span>🧭</span>
+                        <span id="presetLabel3">原則</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Book Title Input -->
+            <div class="mb-4">
+                <label id="bookInputLabel" for="bookInput" class="block text-xs font-semibold text-[#2B2723] mb-1.5">
+                    想學習的書籍名稱
+                </label>
+                <input type="text" id="bookInput" value="原子習慣" placeholder="輸入書名，例如：被討厭的勇氣 / 深度工作力"
+                       class="w-full px-4 py-3 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-sm text-[#2B2723] placeholder-[#A8A196] focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF] transition-colors">
+            </div>
+
+            <!-- Invite Code Input -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label id="inviteCodeLabel" for="inviteCode" class="block text-xs font-semibold text-[#2B2723]">
+                        邀請碼（Invite Code）
+                    </label>
+                    <span id="inviteCodeHint" class="text-[11px] text-[#8C857B]">
+                        由伺服器安全驗證與扣減配額
+                    </span>
+                </div>
+                <input type="text" id="inviteCode" placeholder="輸入邀請碼，例如：VIP-JOE（將自動儲存於瀏覽器）"
+                       class="w-full px-4 py-3 bg-[#F9F8F4] border border-[#E5E2DA] rounded-xl text-sm text-[#2B2723] placeholder-[#A8A196] uppercase focus:outline-none focus:border-[#6B8E78] focus:bg-[#FFFFFF] transition-colors">
+            </div>
+
+            <!-- Sage Green Generate Button -->
+            <button id="generateBtn" type="button" onclick="generateSummary()"
+                    class="w-full py-3.5 px-5 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] font-semibold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 shadow-2xs disabled:opacity-50">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span id="btnText">AI 自動生成 10+ 核心摘要與實例</span>
+                <span id="btnSpinner" class="hidden animate-spin"><i data-lucide="loader-2" class="w-4 h-4"></i></span>
+            </button>
+
+            <div id="statusMsg" class="hidden text-center text-xs py-2.5 px-3.5 mt-3 rounded-xl"></div>
+        </section>
+
+        <!-- Step 1: Book Summary & 10+ Takeaways Card -->
+        <section id="summarySection" class="journal-card rounded-2xl p-5 sm:p-6 mb-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span id="step1Pill" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#EBF2ED] text-[#5B7B67] mb-2">
+                        Step 1 · 挑出最有用的重點
+                    </span>
+                    <h2 id="summaryBookTitle" class="text-xl sm:text-2xl font-bold text-[#2B2723] tracking-tight">
+                        原子習慣
+                    </h2>
+                </div>
+                <button type="button" onclick="window.print()" id="step1PrintBtn" title="列印 / PDF"
+                        class="no-print p-2 rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] hover:bg-[#F1EFE9] text-[#6E675F] transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- 10+ Takeaways List -->
+            <div id="pointsContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- Step 2
