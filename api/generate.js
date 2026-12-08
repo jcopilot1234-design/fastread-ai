@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
+const TARGET_TAKEAWAYS = 10;
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -38,6 +40,7 @@ export default async function handler(req, res) {
       bookTitle,
       lang = 'zh',
       mode = 'summary',
+      prompt: customPrompt,
       selectedPoints = []
     } = req.body || {};
 
@@ -82,13 +85,14 @@ export default async function handler(req, res) {
 
     const systemPrompt = 'You are a concise reading assistant. Always reply with valid JSON only.';
     const userPrompt =
-      mode === 'quotes'
+      customPrompt ||
+      (mode === 'quotes'
         ? lang === 'en'
-          ? `Based on the book "${cleanBookTitle}" and these selected takeaways: ${JSON.stringify(selectedPoints)}, craft 3 memorable golden quotes. Return JSON: {"quotes": ["...", "...", "..."]}.`
+          ? `Based on the book "${cleanBookTitle}" and these selected takeaways: ${JSON.stringify(selectedPoints)}, craft 3 memorable golden quotes in 100% pure English. Return JSON: {"quotes": ["...", "...", "..."]}.`
           : `根據書籍《${cleanBookTitle}》及以下已選重點：${JSON.stringify(selectedPoints)}，提煉3句最有共鳴的精華金句。請以JSON格式回覆：{"quotes": ["...", "...", "..."]}。`
         : lang === 'en'
-          ? `Summarize the book "${cleanBookTitle}" into 10 core takeaways (each with "title", "concept", and "example") plus 3 golden quotes ("quotes"). Return JSON with keys: "book_title_en", "book_title_zh", "points" (array of objects), and "quotes" (array of strings).`
-          : `請為書籍《${cleanBookTitle}》提煉5個核心重點（每個包含"title"、"concept"、"example"）及3句精華金句（"quotes"）。請以JSON格式回覆，包含欄位："book_title_zh"、"book_title_en"、"points"（物件陣列）、"quotes"（字串陣列）。`;
+          ? `Summarize "${cleanBookTitle}" into exactly ${TARGET_TAKEAWAYS} distinct, actionable takeaways in 100% pure English (no Chinese characters). Return JSON with keys: "bookTitleEn", "bookTitleZh", and "points" (array of exactly ${TARGET_TAKEAWAYS} objects, each with "titleEn", "conceptEn", "exampleEn", "titleZh", "conceptZh", "exampleZh").`
+          : `請為書籍《${cleanBookTitle}》提煉剛好${TARGET_TAKEAWAYS}個核心重點及生活/職場實例。請以JSON格式回覆，包含欄位："bookTitleZh"、"bookTitleEn"、"points"（包含剛好${TARGET_TAKEAWAYS}個物件，每個含"titleZh"、"conceptZh"、"exampleZh"、"titleEn"、"conceptEn"、"exampleEn"）。`);
 
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -98,6 +102,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: 'deepseek-chat',
+        max_tokens: 4000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -117,6 +122,10 @@ export default async function handler(req, res) {
     const dsData = await dsRes.json();
     const rawContent = dsData?.choices?.[0]?.message?.content || '{}';
     const parsed = JSON.parse(rawContent);
+
+    if (mode === 'summary' && Array.isArray(parsed.points)) {
+      parsed.points = parsed.points.slice(0, TARGET_TAKEAWAYS);
+    }
 
     const updates = {};
     let nextQuota = hasQuotaColumn ? codeRow.remaining_quota : undefined;
