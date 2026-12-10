@@ -65,6 +65,14 @@
         </div>
     </header>
 
+    <!-- 置頂剩餘額度橫幅（支援 9/10 格式） -->
+    <div id="topQuotaBanner" class="hidden sticky top-14 z-20 bg-[#FAF0E2]/95 backdrop-blur-sm border-b border-[#EAD9C3] no-print">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between text-xs">
+            <span id="topQuotaLabel" class="font-semibold text-[#8C5419]">剩餘額度</span>
+            <span id="topQuotaValue" class="font-bold px-2.5 py-0.5 rounded-full bg-[#FFFFFF] text-[#2B2723] border border-[#E5D5C0]">9/10</span>
+        </div>
+    </div>
+
     <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
 
         <section class="text-center mb-7">
@@ -381,13 +389,27 @@
                         <span id="downloadWpBtnText">下載 9:16 鎖屏桌布 (PNG)</span>
                     </button>
                     <p id="safariTipText" class="text-[10px] text-[#8C857B] mt-2 text-center leading-relaxed">
-                        iPhone Safari 如未自動下載，可取消時鐘參考線後長按桌布儲存。
+                        手機瀏覽器若未自動儲存檔案，系統會自動彈出高清圖片視窗，長按圖片即可儲存。
                     </p>
                 </div>
             </div>
         </section>
 
     </main>
+
+    <!-- 手機瀏覽器／App 內建瀏覽器長按儲存後備視窗 -->
+    <div id="mobileSaveModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeMobileSaveModal()">
+        <div class="bg-[#FFFFFF] rounded-2xl max-w-xs w-full p-4 text-center shadow-2xl border border-[#EAE7DF]">
+            <div class="flex items-center justify-between mb-2">
+                <span id="mobileSaveTitle" class="text-xs font-bold text-[#2B2723]">長按下方圖片儲存到相簿</span>
+                <button type="button" onclick="closeMobileSaveModal()" class="text-xs text-[#8C857B] hover:text-[#2B2723] px-2 py-1">✕</button>
+            </div>
+            <img id="mobileSavePreviewImg" alt="Wallpaper PNG" class="w-full aspect-[9/16] object-contain rounded-xl border border-[#EAE7DF] bg-[#F9F8F4]">
+            <p id="mobileSaveHint" class="text-[11px] text-[#6E675F] mt-2.5 leading-relaxed">
+                在 iPhone Safari 或微信／IG 瀏覽器中，直接長按上方圖片並選「儲存影像」即可。
+            </p>
+        </div>
+    </div>
 
     <script>
         let currentLang = "zh";
@@ -398,6 +420,9 @@
         let tickedIndices = new Set();
         const MAX_TICKS = 3;
         const TARGET_TAKEAWAYS = 10;
+
+        let lastRemainingQuota = null;
+        let initialQuotaTotal = null;
 
         let quoteChoices = [];
         let activeQuoteIdx = 0;
@@ -418,6 +443,7 @@
                 docTitle: "FastRead AI 高效說書 — 5 分鐘掌握核心觀點",
                 printBtn: "列印 / PDF",
                 langBtn: "EN",
+                topQuotaLabel: "剩餘額度",
                 heroTitle: "FastRead AI 高效說書",
                 heroSubtitle: "5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬成年讀者提醒桌布",
                 presetLabel: "熱門精選範例（免邀請碼即刻體驗）",
@@ -483,17 +509,19 @@
                 photoPanYLabel: "上下移動",
                 clockGuideLabel: "顯示上方鎖屏時鐘安全區（下載時自動隱藏）",
                 downloadWpBtnText: "下載 9:16 鎖屏桌布 (PNG)",
-                safariTipText: "iPhone Safari 如未自動下載，可取消時鐘參考線後長按桌布儲存。",
+                safariTipText: "手機瀏覽器若未自動儲存檔案，系統會自動彈出高清圖片視窗，長按圖片即可儲存。",
+                mobileSaveTitle: "長按下方圖片儲存到相簿",
+                mobileSaveHint: "在 iPhone Safari 或微信／IG 瀏覽器中，直接長按上方圖片並選「儲存影像」即可。",
                 maxTickAlert: "做減法才記得住！每本書最多勾選 3 個最有共鳴的重點喔。",
                 wallpaperTopNote: "閱讀筆記",
-                wallpaperBrandName: "Fastread AI",
-                wallpaperSlogan: "以字會友，日日精進",
+                wallpaperFooterLine: "Fastread AI 以字會友 日日精進",
                 defaultQuote: "行為改變的底層是身份認同的改變。"
             },
             en: {
                 docTitle: "FastRead AI Book Digest — Grasp Core Insights in 5 Mins",
                 printBtn: "Print / PDF",
                 langBtn: "中文",
+                topQuotaLabel: "Remaining quota",
                 heroTitle: "FastRead AI Book Digest",
                 heroSubtitle: "Grasp core insights in 5 mins → Pick up to 3 takeaways → Create your lockscreen reminder wallpaper",
                 presetLabel: "Curated Bestsellers (Instant demo without invite code)",
@@ -559,11 +587,12 @@
                 photoPanYLabel: "Vertical",
                 clockGuideLabel: "Show lockscreen clock safe zone (auto-hidden on export)",
                 downloadWpBtnText: "Download 9:16 Wallpaper (PNG)",
-                safariTipText: "On iPhone Safari, uncheck the clock guide and long-press the image if needed.",
+                safariTipText: "If your mobile browser blocks direct file downloads, a full-res image popup will open—long-press to save.",
+                mobileSaveTitle: "Long-Press Image to Save",
+                mobileSaveHint: "On iPhone Safari or in-app browsers, long-press the image above and tap Save Image.",
                 maxTickAlert: "Less is more! Please select up to 3 takeaways per book.",
                 wallpaperTopNote: "READING NOTE",
-                wallpaperBrandName: "Fastread AI",
-                wallpaperSlogan: "Connect Through Words, Grow Every Day",
+                wallpaperFooterLine: "Fastread AI · Connect Through Words, Grow Every Day",
                 defaultQuote: "True behavior change is identity change."
             }
         };
@@ -637,6 +666,34 @@
             return String(str || "").replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, "").replace(/\s{2,}/g, " ").trim();
         }
 
+        function updateQuotaDisplay(remaining, totalFromApi) {
+            if (typeof remaining !== "number") return;
+            lastRemainingQuota = remaining;
+
+            if (typeof totalFromApi === "number" && totalFromApi > 0) {
+                initialQuotaTotal = totalFromApi;
+            } else if (initialQuotaTotal === null) {
+                initialQuotaTotal = Math.max(remaining + 1, 10);
+            } else if (remaining > initialQuotaTotal) {
+                initialQuotaTotal = remaining;
+            }
+
+            const ratioText = initialQuotaTotal ? `${remaining}/${initialQuotaTotal}` : `${remaining}`;
+            const badge = document.getElementById("quotaBadge");
+            if (badge) {
+                badge.textContent = currentLang === "en" ? `Remaining quota: ${ratioText}` : `剩餘額度：${ratioText}`;
+            }
+
+            const banner = document.getElementById("topQuotaBanner");
+            const topLabel = document.getElementById("topQuotaLabel");
+            const topVal = document.getElementById("topQuotaValue");
+            if (banner && topLabel && topVal) {
+                topLabel.textContent = t("topQuotaLabel");
+                topVal.textContent = ratioText;
+                banner.classList.remove("hidden");
+            }
+        }
+
         function toggleLanguage() {
             currentLang = currentLang === "zh" ? "en" : "zh";
 
@@ -652,6 +709,9 @@
             document.getElementById("wallpaperBookInput").value = activeBookSource;
 
             applyStaticLanguage();
+            if (typeof lastRemainingQuota === "number") {
+                updateQuotaDisplay(lastRemainingQuota, initialQuotaTotal);
+            }
             renderPoints();
 
             if (!document.getElementById("wallpaperSection").classList.contains("hidden") && quoteChoices.length > 0) {
@@ -678,6 +738,7 @@
             document.title = t("docTitle");
             document.getElementById("printBtnText").textContent = t("printBtn");
             document.getElementById("langToggleBtn").textContent = t("langBtn");
+            document.getElementById("topQuotaLabel").textContent = t("topQuotaLabel");
             document.getElementById("heroTitle").textContent = t("heroTitle");
             document.getElementById("heroSubtitle").textContent = t("heroSubtitle");
             document.getElementById("presetLabel").textContent = t("presetLabel");
@@ -743,6 +804,8 @@
             document.getElementById("clockGuideLabel").textContent = t("clockGuideLabel");
             document.getElementById("downloadWpBtnText").textContent = t("downloadWpBtnText");
             document.getElementById("safariTipText").textContent = t("safariTipText");
+            document.getElementById("mobileSaveTitle").textContent = t("mobileSaveTitle");
+            document.getElementById("mobileSaveHint").textContent = t("mobileSaveHint");
 
             updateTickCounterUI();
         }
@@ -852,9 +915,8 @@ Return ONLY valid JSON with no markdown fences:
                 }
 
                 if (typeof data.remaining_quota === "number") {
-                    document.getElementById("quotaBadge").textContent = currentLang === "zh"
-                        ? `剩餘額度：${data.remaining_quota} 次`
-                        : `Remaining quota: ${data.remaining_quota}`;
+                    const totalFromServer = data.total_quota || data.quota_limit || data.max_quota || null;
+                    updateQuotaDisplay(data.remaining_quota, totalFromServer);
                 }
 
                 const sourceObj = data.data && typeof data.data === "object" ? data.data : data;
@@ -1620,102 +1682,20 @@ Return ONLY valid JSON with no markdown fences:
             ctx.restore();
         }
 
+        // 極簡底部小字簽名：無白色托底、無 logo，僅小字體 "Fastread AI 以字會友 日日精進"
         function drawBottomBrandFooter(ctx, W, H, isLightBg) {
             const cx = W / 2;
-            const iconSize = 96;
-            const iconX = cx - iconSize / 2;
-            const iconY = H - 335;
+            const footerY = H - 96;
 
             ctx.save();
-
-            if (!isLightBg) {
-                ctx.fillStyle = "rgba(250, 244, 232, 0.90)";
-                roundRect(ctx, cx - 235, iconY - 18, 470, 245, 32);
-                ctx.fill();
-            }
-
-            ctx.fillStyle = "#FDF4D7";
-            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
-            ctx.fill();
-
-            ctx.save();
-            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
-            ctx.clip();
-            ctx.fillStyle = "#F7E7B8";
-            const cell = 24;
-            for (let r = 0; r < 4; r++) {
-                for (let c = 0; c < 4; c++) {
-                    if ((r + c) % 2 === 1) {
-                        ctx.fillRect(iconX + c * cell, iconY + r * cell, cell, cell);
-                    }
-                }
-            }
-            ctx.restore();
-
-            ctx.strokeStyle = "#E8CE82";
-            ctx.lineWidth = 3;
-            roundRect(ctx, iconX, iconY, iconSize, iconSize, 24);
-            ctx.stroke();
-
-            ctx.fillStyle = "#F0935B";
-            ctx.beginPath();
-            ctx.arc(cx, iconY + 46, 22, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = "#6B4C35";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(cx, iconY + 18, 5, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(cx, iconY + 8);
-            ctx.lineTo(cx, iconY + 11);
-            ctx.moveTo(cx - 9, iconY + 13);
-            ctx.lineTo(cx - 6, iconY + 15);
-            ctx.moveTo(cx + 9, iconY + 13);
-            ctx.lineTo(cx + 6, iconY + 15);
-            ctx.stroke();
-
-            ctx.fillStyle = "#2B2723";
-            ctx.beginPath();
-            ctx.arc(cx - 7, iconY + 43, 2.3, 0, Math.PI * 2);
-            ctx.arc(cx + 7, iconY + 43, 2.3, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = "#2B2723";
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(cx, iconY + 47, 5, 0.15 * Math.PI, 0.85 * Math.PI);
-            ctx.stroke();
-
-            ctx.fillStyle = "#9ED8DB";
-            ctx.strokeStyle = "#2B2723";
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.moveTo(cx - 16, iconY + 56);
-            ctx.lineTo(cx, iconY + 59);
-            ctx.lineTo(cx + 16, iconY + 56);
-            ctx.lineTo(cx + 16, iconY + 72);
-            ctx.lineTo(cx, iconY + 75);
-            ctx.lineTo(cx - 16, iconY + 72);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(cx, iconY + 59);
-            ctx.lineTo(cx, iconY + 75);
-            ctx.stroke();
-
-            ctx.fillStyle = "#332E29";
-            ctx.font = "700 32px 'Inter', 'Noto Sans TC', sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(t("wallpaperBrandName"), cx, iconY + iconSize + 52);
-
-            ctx.fillStyle = "#8C857B";
-            ctx.font = "500 24px 'Noto Sans TC', 'Inter', sans-serif";
-            ctx.fillText(t("wallpaperSlogan"), cx, iconY + iconSize + 94);
-
+            ctx.font = "500 22px 'Inter', 'Noto Sans TC', sans-serif";
+            ctx.fillStyle = isLightBg ? "rgba(61, 46, 34, 0.52)" : "rgba(250, 246, 240, 0.68)";
+            if (!isLightBg) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+                ctx.shadowBlur = 6;
+            }
+            ctx.fillText(t("wallpaperFooterLine"), cx, footerY);
             ctx.restore();
         }
 
@@ -1793,14 +1773,80 @@ Return ONLY valid JSON with no markdown fences:
             ctx.closePath();
         }
 
+        function openMobileSaveModal(imageUrl) {
+            const modal = document.getElementById("mobileSaveModal");
+            const img = document.getElementById("mobileSavePreviewImg");
+            if (!modal || !img) return;
+            img.src = imageUrl;
+            modal.classList.remove("hidden");
+        }
+
+        function closeMobileSaveModal() {
+            const modal = document.getElementById("mobileSaveModal");
+            if (modal) modal.classList.add("hidden");
+        }
+
+        // 修復各類手機／內建瀏覽器下載桌布失敗問題：改用 toBlob + 移動端長按後備視窗
         function downloadWallpaperPNG() {
             const canvas = document.getElementById("wallpaperCanvas");
+            if (!canvas) return;
             renderWallpaper(true);
-            const link = document.createElement("a");
-            link.download = "FastReadAI_Wallpaper_" + Date.now() + ".png";
-            link.href = canvas.toDataURL("image/png");
-            link.click();
-            renderWallpaper(false);
+
+            const filename = "FastReadAI_Wallpaper_" + Date.now() + ".png";
+            const ua = navigator.userAgent || "";
+            const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const isInAppBrowser = /MicroMessenger|Instagram|FBAN|FBAV|Line|Threads/i.test(ua);
+
+            const finishRender = () => renderWallpaper(false);
+
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        const fallbackDataUrl = canvas.toDataURL("image/png");
+                        openMobileSaveModal(fallbackDataUrl);
+                        finishRender();
+                        return;
+                    }
+
+                    const blobUrl = URL.createObjectURL(blob);
+
+                    if (isInAppBrowser) {
+                        openMobileSaveModal(blobUrl);
+                        finishRender();
+                        return;
+                    }
+
+                    const link = document.createElement("a");
+                    link.href = blobUrl;
+                    link.download = filename;
+                    link.rel = "noopener";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    if (isIOS) {
+                        setTimeout(() => {
+                            openMobileSaveModal(blobUrl);
+                        }, 350);
+                    } else {
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+                    }
+
+                    finishRender();
+                }, "image/png");
+            } else {
+                const dataUrl = canvas.toDataURL("image/png");
+                const link = document.createElement("a");
+                link.download = filename;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                if (isIOS || isInAppBrowser) {
+                    openMobileSaveModal(dataUrl);
+                }
+                finishRender();
+            }
         }
 
         function showStatus(el, msg, type) {
