@@ -36,6 +36,11 @@
             border: 1px solid var(--border-subtle);
             box-shadow: 0 2px 10px -2px rgba(51, 46, 41, 0.03);
         }
+        #mobileSavePreviewImg {
+            -webkit-touch-callout: default;
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
         @media print {
             .no-print { display: none !important; }
             body { background: #FFFFFF !important; }
@@ -1682,7 +1687,6 @@ Return ONLY valid JSON with no markdown fences:
             ctx.restore();
         }
 
-        // 極簡底部小字簽名：無白色托底、無 logo，僅小字體 "Fastread AI 以字會友 日日精進"
         function drawBottomBrandFooter(ctx, W, H, isLightBg) {
             const cx = W / 2;
             const footerY = H - 96;
@@ -1786,7 +1790,6 @@ Return ONLY valid JSON with no markdown fences:
             if (modal) modal.classList.add("hidden");
         }
 
-        // 修復各類手機／內建瀏覽器下載桌布失敗問題：改用 toBlob + 移動端長按後備視窗
         function downloadWallpaperPNG() {
             const canvas = document.getElementById("wallpaperCanvas");
             if (!canvas) return;
@@ -1794,28 +1797,36 @@ Return ONLY valid JSON with no markdown fences:
 
             const filename = "FastReadAI_Wallpaper_" + Date.now() + ".png";
             const ua = navigator.userAgent || "";
+            const isInstagram = /Instagram/i.test(ua);
             const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
             const isInAppBrowser = /MicroMessenger|Instagram|FBAN|FBAV|Line|Threads/i.test(ua);
 
             const finishRender = () => renderWallpaper(false);
 
+            let dataUrl = "";
+            try {
+                dataUrl = canvas.toDataURL("image/png");
+            } catch (err) {
+                console.warn("toDataURL fallback:", err);
+            }
+
+            if (isInstagram || isInAppBrowser) {
+                if (dataUrl) {
+                    openMobileSaveModal(dataUrl);
+                    finishRender();
+                    return;
+                }
+            }
+
             if (canvas.toBlob) {
                 canvas.toBlob((blob) => {
                     if (!blob) {
-                        const fallbackDataUrl = canvas.toDataURL("image/png");
-                        openMobileSaveModal(fallbackDataUrl);
+                        if (dataUrl) openMobileSaveModal(dataUrl);
                         finishRender();
                         return;
                     }
 
                     const blobUrl = URL.createObjectURL(blob);
-
-                    if (isInAppBrowser) {
-                        openMobileSaveModal(blobUrl);
-                        finishRender();
-                        return;
-                    }
-
                     const link = document.createElement("a");
                     link.href = blobUrl;
                     link.download = filename;
@@ -1826,7 +1837,7 @@ Return ONLY valid JSON with no markdown fences:
 
                     if (isIOS) {
                         setTimeout(() => {
-                            openMobileSaveModal(blobUrl);
+                            openMobileSaveModal(dataUrl || blobUrl);
                         }, 350);
                     } else {
                         setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
@@ -1834,8 +1845,7 @@ Return ONLY valid JSON with no markdown fences:
 
                     finishRender();
                 }, "image/png");
-            } else {
-                const dataUrl = canvas.toDataURL("image/png");
+            } else if (dataUrl) {
                 const link = document.createElement("a");
                 link.download = filename;
                 link.href = dataUrl;
@@ -1845,6 +1855,8 @@ Return ONLY valid JSON with no markdown fences:
                 if (isIOS || isInAppBrowser) {
                     openMobileSaveModal(dataUrl);
                 }
+                finishRender();
+            } else {
                 finishRender();
             }
         }
@@ -1857,11 +1869,14 @@ Return ONLY valid JSON with no markdown fences:
 
         function escapeHtml(str) {
             return String(str)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """);
         }
     </script>
 </body>
 </html>
+```[cite: 15]
+
+Would you like to test this right away in the Instagram browser, or also add a quick "Open in External Browser" hint for users who prefer saving directly to files?
