@@ -1,160 +1,133 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
-const TARGET_TAKEAWAYS = 10;
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
-    const supabaseKey = (
-      process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.SUPABASE_SECRET_KEY ||
-      process.env.SUPABASE_ANON_KEY ||
-      ''
-    ).trim();
-    const deepseekApiKey = (process.env.DEEPSEEK_API_KEY || '').trim();
-
-    if (!supabaseUrl || !supabaseKey) {
-      return res.status(500).json({
-        error: 'Server missing Supabase environment variables.',
-        detail: `SUPABASE_URL=${Boolean(supabaseUrl)}, key_present=${Boolean(supabaseKey)}`
-      });
-    }
-
-    if (!deepseekApiKey) {
-      return res.status(500).json({
-        error: 'Server missing DEEPSEEK_API_KEY.',
-        detail: 'DEEPSEEK_API_KEY is not set in Vercel.'
-      });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
-
     const {
-      inviteCode,
       bookTitle,
-      lang = 'zh',
-      mode = 'summary',
-      prompt: customPrompt,
+      inviteCode,
+      lang = "zh",
+      mode = "summary",
       selectedPoints = []
     } = req.body || {};
 
-    const normalizedCode = String(inviteCode || '').trim().toUpperCase();
-    const cleanBookTitle = String(bookTitle || '').trim();
+    const cleanTitle = (bookTitle || "").trim();
+    const cleanCode = (inviteCode || "").trim().toUpperCase();
 
-    if (!normalizedCode) {
-      return res.status(400).json({ error: 'Please enter an invite code.' });
-    }
-    if (!cleanBookTitle && mode !== 'quotes') {
-      return res.status(400).json({ error: 'Please enter a book title.' });
+    if (!cleanTitle) {
+      return res.status(400).json({ error: "請輸入書籍名稱 / Please enter a book title" });
     }
 
-    const { data: codeRow, error: codeErr } = await supabase
-      .from('invite_codes')
-      .select('*')
-      .eq('code', normalizedCode)
-      .maybeSingle();
-
-    if (codeErr) {
-      return res.status(401).json({
-        error: 'Invalid invite code.',
-        detail: codeErr.message
-      });
+    if (!cleanCode) {
+      return res.status(400).json({ error: "請輸入專屬邀請碼 / Please enter an invite code" });
     }
 
-    if (!codeRow) {
-      return res.status(401).json({
-        error: 'Invalid invite code.',
-        detail: `Code "${normalizedCode}" was not found in public.invite_codes.`
-      });
+    // 1. Verify invite code & check remaining quota in Supabase
+    const { data: inviteRow, error: fetchError } = await supabase
+      .from("invite_codes")
+      .select("*")
+      .eq("code", cleanCode)
+      .single();
+
+    if (fetchError || !inviteRow) {
+      return res.status(404).json({ error: "無效的邀請碼 / Invalid invite code" });
     }
 
-    const hasQuotaColumn = typeof codeRow.remaining_quota === 'number';
-    const isSubscribed = Boolean(codeRow.is_subscribed);
-    if (!isSubscribed && hasQuotaColumn && codeRow.remaining_quota <= 0) {
+    const currentQuota = Number(inviteRow.remaining_quota ?? 0);
+    if (currentQuota < 1) {
       return res.status(403).json({
-        error: 'Quota exhausted for this invite code.',
-        detail: `remaining_quota is ${codeRow.remaining_quota}`
+        error: "邀請碼額度已用完 / Invite code quota exhausted",
+        remaining_quota: 0
       });
     }
 
-    const systemPrompt = 'You are a concise reading assistant. Always reply with valid JSON only.';
-    const userPrompt =
-      customPrompt ||
-      (mode === 'quotes'
-        ? lang === 'en'
-          ? `Based on the book "${cleanBookTitle}" and these selected takeaways: ${JSON.stringify(selectedPoints)}, craft 3 memorable golden quotes in 100% pure English. Return JSON: {"quotes": ["...", "...", "..."]}.`
-          : `根據書籍《${cleanBookTitle}》及以下已選重點：${JSON.stringify(selectedPoints)}，提煉3句最有共鳴的精華金句。請以JSON格式回覆：{"quotes": ["...", "...", "..."]}。`
-        : lang === 'en'
-          ? `Summarize "${cleanBookTitle}" into exactly ${TARGET_TAKEAWAYS} distinct, actionable takeaways in 100% pure English (no Chinese characters). Return JSON with keys: "bookTitleEn", "bookTitleZh", and "points" (array of exactly ${TARGET_TAKEAWAYS} objects, each with "titleEn", "conceptEn", "exampleEn", "titleZh", "conceptZh", "exampleZh").`
-          : `請為書籍《${cleanBookTitle}》提煉剛好${TARGET_TAKEAWAYS}個核心重點及生活/職場實例。請以JSON格式回覆，包含欄位："bookTitleZh"、"bookTitleEn"、"points"（包含剛好${TARGET_TAKEAWAYS}個物件，每個含"titleZh"、"conceptZh"、"exampleZh"、"titleEn"、"conceptEn"、"exampleEn"）。`);
+    // 2. Build prompt (CN-only when Chinese is requested to avoid double-generation/token waste)
+    const isChinese = ["zh", "zh-tw", "zh-hk", "cn"].includes(String(lang).toLowerCase());
 
-    const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
+    const systemPrompt =
+      mode === "quotes"
+        ? isChinese
+          ? "你是一位精煉書摘編輯。請根據提供的書籍與重點，用繁體中文提煉 3 句適合做手機鎖屏桌布的精華金句。只回傳合法 JSON，格式：{\"quotes\": [\"金句1\", \"金句2\", \"金句3\"]}。"
+          : "You are a concise book editor. Distill 3 lockscreen-ready quotes based on the book and selected points. Return valid JSON only: {\"quotes\": [\"Quote 1\", \"Quote 2\", \"Quote 3\"]}."
+        : isChinese
+          ? "你是一位高效說書編輯。請針對指定書籍，用繁體中文提煉 10 個核心觀點與生活/職場實例。不要生成英文翻譯。只回傳合法 JSON，格式：{\"bookTitle\": \"書名\", \"takeaways\": [{\"id\": 1, \"title\": \"觀點標題\", \"concept\": \"核心概念說明\", \"example\": \"生活或職場實例\"}]}。"
+          : "You are a concise book summarizer. Distill 10 core takeaways with practical real-life/work examples for the requested book in English only. Return valid JSON only: {\"bookTitle\": \"Book Title\", \"takeaways\": [{\"id\": 1, \"title\": \"Takeaway Title\", \"concept\": \"Core concept\", \"example\": \"Practical example\"}]}.";
+
+    const userPrompt =
+      mode === "quotes"
+        ? `書籍：${cleanTitle}\n已選重點：${JSON.stringify(selectedPoints)}`
+        : `書籍名稱：${cleanTitle}`;
+
+    // 3. Call DeepSeek once
+    const dsResponse = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${deepseekApiKey}`
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: 'deepseek-chat',
-        max_tokens: 4000,
+        model: "deepseek-chat",
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
         ],
-        response_format: { type: 'json_object' }
+        response_format: { type: "json_object" },
+        temperature: 0.7
       })
     });
 
-    if (!dsRes.ok) {
-      const errText = await dsRes.text();
-      return res.status(502).json({
-        error: 'DeepSeek API error',
-        detail: errText
+    const dsRaw = await dsResponse.json();
+
+    if (!dsResponse.ok) {
+      // Do NOT deduct quota or insert usage_logs when DeepSeek fails
+      return res.status(dsResponse.status).json({
+        error: `DeepSeek API error (${JSON.stringify(dsRaw)})`,
+        remaining_quota: currentQuota
       });
     }
 
-    const dsData = await dsRes.json();
-    const rawContent = dsData?.choices?.[0]?.message?.content || '{}';
-    const parsed = JSON.parse(rawContent);
+    const contentText = dsRaw?.choices?.[0]?.message?.content || "{}";
+    const parsedResult = JSON.parse(contentText);
 
-    if (mode === 'summary' && Array.isArray(parsed.points)) {
-      parsed.points = parsed.points.slice(0, TARGET_TAKEAWAYS);
+    // 4. Deduct exactly 1 quota unit and write 1 usage log row
+    const quotaCost = 1;
+    const updatedQuota = Math.max(0, currentQuota - quotaCost);
+
+    const { error: updateError } = await supabase
+      .from("invite_codes")
+      .update({ remaining_quota: updatedQuota })
+      .eq("code", cleanCode);
+
+    if (updateError) {
+      console.error("Failed to update remaining_quota:", updateError);
     }
 
-    const updates = {};
-    let nextQuota = hasQuotaColumn ? codeRow.remaining_quota : undefined;
-
-    if (!isSubscribed && hasQuotaColumn) {
-      nextQuota = Math.max(0, codeRow.remaining_quota - 1);
-      updates.remaining_quota = nextQuota;
-    }
-    if (typeof codeRow.total_used === 'number') {
-      updates.total_used = codeRow.total_used + 1;
-    }
-    if (Object.keys(updates).length > 0) {
-      await supabase.from('invite_codes').update(updates).eq('code', normalizedCode);
-    }
-
-    await supabase.from('extraction_logs').insert({
-      code: normalizedCode,
-      book_title: cleanBookTitle || `${normalizedCode} (${mode})`
+    const { error: logError } = await supabase.from("usage_logs").insert({
+      invite_code: cleanCode,
+      book_title: cleanTitle
     });
 
+    if (logError) {
+      console.error("Failed to insert usage_logs:", logError);
+    }
+
+    // 5. Return result + updated remaining_quota to frontend
     return res.status(200).json({
-      ...parsed,
-      remaining_quota: nextQuota,
-      is_subscribed: isSubscribed
+      ...parsedResult,
+      remaining_quota: updatedQuota
     });
   } catch (err) {
+    console.error("Server error in /api/generate:", err);
     return res.status(500).json({
-      error: 'Server error',
-      detail: err?.message || String(err)
+      error: err?.message || "Internal server error"
     });
   }
 }
