@@ -1786,6 +1786,7 @@ Return ONLY valid JSON with no markdown fences:
             if (modal) modal.classList.add("hidden");
         }
 
+        // 修復各類手機／內建瀏覽器下載桌布失敗問題：改用 toBlob + 移動端長按後備視窗
         function downloadWallpaperPNG() {
             const canvas = document.getElementById("wallpaperCanvas");
             if (!canvas) return;
@@ -1793,34 +1794,28 @@ Return ONLY valid JSON with no markdown fences:
 
             const filename = "FastReadAI_Wallpaper_" + Date.now() + ".png";
             const ua = navigator.userAgent || "";
-            const isInstagram = /Instagram/i.test(ua);
             const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
             const isInAppBrowser = /MicroMessenger|Instagram|FBAN|FBAV|Line|Threads/i.test(ua);
 
             const finishRender = () => renderWallpaper(false);
 
-            let dataUrl = "";
-            try {
-                dataUrl = canvas.toDataURL("image/png");
-            } catch (err) {
-                console.warn("toDataURL fallback:", err);
-            }
-
-            if ((isInstagram || isInAppBrowser) && dataUrl) {
-                openMobileSaveModal(dataUrl);
-                finishRender();
-                return;
-            }
-
             if (canvas.toBlob) {
                 canvas.toBlob((blob) => {
                     if (!blob) {
-                        if (dataUrl) openMobileSaveModal(dataUrl);
+                        const fallbackDataUrl = canvas.toDataURL("image/png");
+                        openMobileSaveModal(fallbackDataUrl);
                         finishRender();
                         return;
                     }
 
                     const blobUrl = URL.createObjectURL(blob);
+
+                    if (isInAppBrowser) {
+                        openMobileSaveModal(blobUrl);
+                        finishRender();
+                        return;
+                    }
+
                     const link = document.createElement("a");
                     link.href = blobUrl;
                     link.download = filename;
@@ -1831,7 +1826,7 @@ Return ONLY valid JSON with no markdown fences:
 
                     if (isIOS) {
                         setTimeout(() => {
-                            openMobileSaveModal(dataUrl || blobUrl);
+                            openMobileSaveModal(blobUrl);
                         }, 350);
                     } else {
                         setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
@@ -1839,7 +1834,8 @@ Return ONLY valid JSON with no markdown fences:
 
                     finishRender();
                 }, "image/png");
-            } else if (dataUrl) {
+            } else {
+                const dataUrl = canvas.toDataURL("image/png");
                 const link = document.createElement("a");
                 link.download = filename;
                 link.href = dataUrl;
@@ -1849,8 +1845,6 @@ Return ONLY valid JSON with no markdown fences:
                 if (isIOS || isInAppBrowser) {
                     openMobileSaveModal(dataUrl);
                 }
-                finishRender();
-            } else {
                 finishRender();
             }
         }
@@ -1863,10 +1857,10 @@ Return ONLY valid JSON with no markdown fences:
 
         function escapeHtml(str) {
             return String(str)
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """);
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
         }
     </script>
 </body>
