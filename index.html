@@ -389,7 +389,7 @@ class="mt-4 w-full py-2.5 px-4 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] fo
 <span id="downloadWpBtnText">下載 9:16 鎖屏桌布 (PNG)</span>
 </button>
 <p id="safariTipText" class="text-[10px] text-[#8C857B] mt-2 text-center leading-relaxed">
-手機瀏覽器若未自動儲存檔案，系統會自動彈出高清圖片視窗，長按圖片即可儲存。
+iPhone Safari 或 IG 瀏覽器如未自動存檔，會彈出高清圖片視窗，長按圖片即可儲存。
 </p>
 </div>
 </div>
@@ -397,7 +397,7 @@ class="mt-4 w-full py-2.5 px-4 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] fo
 
 </main>
 
-<!-- 手機瀏覽器／App 內建瀏覽器（如 Instagram）長按儲存後備視窗 -->
+<!-- 手機瀏覽器／IG 內建瀏覽器長按儲存後備視窗 -->
 <div id="mobileSaveModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeMobileSaveModal()">
 <div class="bg-[#FFFFFF] rounded-2xl max-w-xs w-full p-4 text-center shadow-2xl border border-[#EAE7DF]">
 <div class="flex items-center justify-between mb-2">
@@ -406,7 +406,7 @@ class="mt-4 w-full py-2.5 px-4 bg-[#6B8E78] hover:bg-[#5B7B67] text-[#FFFFFF] fo
 </div>
 <img id="mobileSavePreviewImg" alt="Wallpaper PNG" class="w-full aspect-[9/16] object-contain rounded-xl border border-[#EAE7DF] bg-[#F9F8F4] select-all">
 <p id="mobileSaveHint" class="text-[11px] text-[#6E675F] mt-2.5 leading-relaxed">
-在 iPhone Safari 或微信／IG 瀏覽器中，直接長按上方圖片並選「儲存影像」即可。
+在 iPhone Safari 或 IG 內建瀏覽器中，直接長按上方圖片並選「儲存影像」即可。
 </p>
 <a id="mobileSaveDirectLink" download="FastReadAI_Wallpaper.png"
 class="mt-2.5 inline-block w-full py-2 px-3 rounded-xl bg-[#332E29] text-[#FFFFFF] text-[11px] font-semibold">
@@ -427,8 +427,8 @@ const TARGET_TAKEAWAYS = 10;
 
 let lastRemainingQuota = null;
 let initialQuotaTotal = null;
-// 記錄已計費的 (邀請碼 + 書名)，確保同一本書只扣 1 次額度
-const chargedBookQuotaKeys = new Set();
+// 1 本書只扣 1 次 quota：以邀請碼 + 書名追蹤已扣費書目
+const chargedBooks = new Set();
 
 let quoteChoices = [];
 let activeQuoteIdx = 0;
@@ -515,9 +515,9 @@ photoPanXLabel: "左右移動",
 photoPanYLabel: "上下移動",
 clockGuideLabel: "顯示上方鎖屏時鐘安全區（下載時自動隱藏）",
 downloadWpBtnText: "下載 9:16 鎖屏桌布 (PNG)",
-safariTipText: "手機瀏覽器若未自動儲存檔案，系統會自動彈出高清圖片視窗，長按圖片即可儲存。",
+safariTipText: "iPhone Safari 或 IG 瀏覽器如未自動存檔，會彈出高清圖片視窗，長按圖片即可儲存。",
 mobileSaveTitle: "長按下方圖片儲存到相簿",
-mobileSaveHint: "在 iPhone Safari 或微信／IG 瀏覽器中，直接長按上方圖片並選「儲存影像」即可。",
+mobileSaveHint: "在 iPhone Safari 或 IG 內建瀏覽器中，直接長按上方圖片並選「儲存影像」即可。",
 mobileSaveOpenText: "開啟圖片分頁儲存",
 maxTickAlert: "做減法才記得住！每本書最多勾選 3 個最有共鳴的重點喔。",
 wallpaperTopNote: "閱讀筆記",
@@ -594,9 +594,9 @@ photoPanXLabel: "Horizontal",
 photoPanYLabel: "Vertical",
 clockGuideLabel: "Show lockscreen clock safe zone (auto-hidden on export)",
 downloadWpBtnText: "Download 9:16 Wallpaper (PNG)",
-safariTipText: "If your mobile browser blocks direct file downloads, a full-res image popup will open—long-press to save.",
+safariTipText: "If iPhone Safari or IG browser doesn't auto-save, a high-res image modal opens—long-press to save.",
 mobileSaveTitle: "Long-Press Image to Save",
-mobileSaveHint: "On iPhone Safari or in-app browsers, long-press the image above and tap Save Image.",
+mobileSaveHint: "In iPhone Safari or IG in-app browser, long-press the image above and tap Save Image.",
 mobileSaveOpenText: "Open Image in Tab to Save",
 maxTickAlert: "Less is more! Please select up to 3 takeaways per book.",
 wallpaperTopNote: "READING NOTE",
@@ -674,24 +674,20 @@ if (currentLang !== "en") return String(str || "");
 return String(str || "").replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, "").replace(/\s{2,}/g, " ").trim();
 }
 
-// 取得與第一步完全一致的書名
-function getStep1BookTitle() {
-const rawBook = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
-const cleanBook = currentLang === "en" ? (stripCjkIfEnglish(rawBook) || rawBook) : rawBook;
+// 取得與 Step 1 完全一致的書名
+function getSyncedStep1BookTitle() {
 const domTitle = (document.getElementById("summaryBookTitle") && document.getElementById("summaryBookTitle").textContent || "").trim();
-return domTitle || cleanBook || (document.getElementById("bookInput").value || "").trim();
+if (domTitle) return domTitle;
+const rawTitle = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
+return currentLang === "en" ? (stripCjkIfEnglish(rawTitle) || rawTitle) : rawTitle;
 }
 
-function syncWallpaperBookWithStep1() {
-const synced = getStep1BookTitle();
-activeBookSource = synced;
-const wpInput = document.getElementById("wallpaperBookInput");
-if (wpInput) wpInput.value = synced;
-return synced;
-}
-
-function getBookQuotaKey(inviteCode, bookName) {
-return `${String(inviteCode || "").trim().toUpperCase()}::${String(bookName || "").trim().toLowerCase()}`;
+function syncWallpaperBookTitle() {
+const syncedTitle = getSyncedStep1BookTitle();
+activeBookSource = syncedTitle;
+const inputEl = document.getElementById("wallpaperBookInput");
+if (inputEl) inputEl.value = syncedTitle;
+return syncedTitle;
 }
 
 function updateQuotaDisplay(remaining, totalFromApi) {
@@ -731,7 +727,7 @@ document.getElementById("bookInput").value = localized;
 }
 
 applyStaticLanguage();
-syncWallpaperBookWithStep1();
+syncWallpaperBookTitle();
 
 if (typeof lastRemainingQuota === "number") {
 updateQuotaDisplay(lastRemainingQuota, initialQuotaTotal);
@@ -859,7 +855,7 @@ currentPoints = preset.points.slice(0, TARGET_TAKEAWAYS);
 tickedIndices.clear();
 document.getElementById("wallpaperSection").classList.add("hidden");
 document.getElementById("summaryBookTitle").textContent = localizedBook;
-syncWallpaperBookWithStep1();
+syncWallpaperBookTitle();
 renderPoints();
 }
 
@@ -886,8 +882,8 @@ btnText.textContent = t("btnLoading");
 btnSpinner.classList.remove("hidden");
 statusDiv.classList.add("hidden");
 
-const quotaKey = getBookQuotaKey(inviteCode, bookName);
-const alreadyChargedForBook = chargedBookQuotaKeys.has(quotaKey);
+const bookQuotaKey = `${inviteCode}::${bookName.toLowerCase()}`;
+const alreadyCharged = chargedBooks.has(bookQuotaKey);
 
 const prompt = currentLang === "en"
 ? `Summarize "${bookName}" into ${TARGET_TAKEAWAYS} distinct, actionable takeaways in 100% pure English. Do NOT include any Chinese characters anywhere.
@@ -933,8 +929,8 @@ bookTitle: bookName,
 lang: currentLang,
 mode: "summary",
 targetCount: TARGET_TAKEAWAYS,
-deductQuota: !alreadyChargedForBook,
-chargeQuota: !alreadyChargedForBook,
+deductQuota: !alreadyCharged,
+chargeQuota: !alreadyCharged,
 prompt
 })
 });
@@ -953,16 +949,16 @@ if (pointsArr.length === 0) {
 throw new Error(currentLang === "zh" ? "未收到摘要內容，請稍後再試。" : "No summary points returned.");
 }
 
-// 同一本書只扣 1 次額度：若此書已扣過，保留先前剩餘額度避免重複扣除
+// 1 本書只扣 1 次 quota：若此書已扣過，保留先前剩餘額度不重複扣減
 if (typeof data.remaining_quota === "number") {
 const totalFromServer = data.total_quota || data.quota_limit || data.max_quota || null;
-if (!alreadyChargedForBook) {
-chargedBookQuotaKeys.add(quotaKey);
+if (!alreadyCharged) {
+chargedBooks.add(bookQuotaKey);
 updateQuotaDisplay(data.remaining_quota, totalFromServer);
 } else if (typeof lastRemainingQuota === "number") {
 updateQuotaDisplay(lastRemainingQuota, totalFromServer || initialQuotaTotal);
 } else {
-chargedBookQuotaKeys.add(quotaKey);
+chargedBooks.add(bookQuotaKey);
 updateQuotaDisplay(data.remaining_quota, totalFromServer);
 }
 }
@@ -988,7 +984,7 @@ exampleEn: stripCjkIfEnglish(rawExampleEn) || rawExampleEn
 const rawDisplay = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
 const displayTitle = currentLang === "en" ? (stripCjkIfEnglish(rawDisplay) || rawDisplay) : rawDisplay;
 document.getElementById("summaryBookTitle").textContent = displayTitle;
-syncWallpaperBookWithStep1();
+syncWallpaperBookTitle();
 
 tickedIndices.clear();
 document.getElementById("wallpaperSection").classList.add("hidden");
@@ -1091,7 +1087,7 @@ step2Btn.disabled = true;
 step2BtnText.textContent = t("step2Loading");
 step2Spinner.classList.remove("hidden");
 
-const step1Title = syncWallpaperBookWithStep1();
+const syncedBookTitle = syncWallpaperBookTitle();
 const inviteCode = document.getElementById("inviteCodeInput").value.trim().toUpperCase();
 let generated = null;
 
@@ -1102,7 +1098,7 @@ method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({
 inviteCode,
-bookTitle: step1Title,
+bookTitle: syncedBookTitle,
 lang: currentLang,
 mode: "quotes",
 deductQuota: false,
@@ -1140,8 +1136,7 @@ quoteChoices = generated;
 activeQuoteIdx = 0;
 activeQuoteText = quoteChoices[0].quote;
 document.getElementById("customQuoteInput").value = activeQuoteText;
-
-syncWallpaperBookWithStep1();
+syncWallpaperBookTitle();
 
 const wpSection = document.getElementById("wallpaperSection");
 wpSection.classList.remove("hidden");
@@ -1406,7 +1401,7 @@ const H = canvas.height;
 const rawQuote = (activeQuoteText && activeQuoteText.trim()) ? activeQuoteText.trim() : t("defaultQuote");
 const textToDraw = currentLang === "en" ? (stripCjkIfEnglish(rawQuote) || rawQuote) : rawQuote;
 const showBook = document.getElementById("showBookSource") && document.getElementById("showBookSource").checked;
-const syncedBook = syncWallpaperBookWithStep1();
+const syncedBook = syncWallpaperBookTitle();
 const bookText = showBook ? syncedBook : "";
 
 ctx.clearRect(0, 0, W, H);
@@ -1716,7 +1711,6 @@ ctx.fillText(formattedBook, W / 2, bottomY + 64);
 ctx.restore();
 }
 
-// 極簡底部小字簽名：無白色托底、無 logo，僅小字體 "Fastread AI 以字會友 日日精進"
 function drawBottomBrandFooter(ctx, W, H, isLightBg) {
 const cx = W / 2;
 const footerY = H - 96;
@@ -1834,7 +1828,8 @@ renderWallpaper(true);
 const filename = "FastReadAI_Wallpaper_" + Date.now() + ".png";
 const ua = navigator.userAgent || "";
 const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const isInstagramOrInApp = /Instagram|FBAN|FBAV|FB_IAB|MicroMessenger|Line|Threads/i.test(ua);
+const isInstagram = /Instagram|IGBA/i.test(ua);
+const isInAppBrowser = isInstagram || /FBAN|FBAV|FB_IAB|MicroMessenger|Line|Threads/i.test(ua);
 
 const finishRender = () => renderWallpaper(false);
 
@@ -1845,8 +1840,8 @@ dataUrl = canvas.toDataURL("image/png");
 console.warn("toDataURL failed:", err);
 }
 
-// Instagram / 內建瀏覽器直接以 data:image/png 開啟長按儲存視窗，相容性最佳
-if (isInstagramOrInApp) {
+// IG 內建瀏覽器直接以 data:image/png 開啟長按儲存視窗，相容性最佳
+if (isInAppBrowser) {
 if (dataUrl) {
 openMobileSaveModal(dataUrl, filename);
 } else if (canvas.toBlob) {
