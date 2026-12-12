@@ -3,447 +3,529 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FastRead AI | 以字會友 日日精進</title>
+  <title>FastRead AI 高效說書</title>
   <style>
     :root {
-      --bg: #FAF4E8;
-      --card: #FFFDF9;
-      --ink: #23201C;
-      --muted: #6E665C;
+      --bg-cream: #FAF4E8;
+      --card-bg: #FFFDF9;
+      --ink-main: #23201C;
+      --ink-muted: #6E665C;
       --sage: #6B8E78;
-      --border: #E5DDD0;
+      --sage-dark: #547360;
+      --amber: #D9822B;
+      --border-soft: #E5DDD0;
+      --error-bg: #FDECEA;
+      --error-text: #B42318;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      padding: 0;
+      background-color: var(--bg-cream);
+      color: var(--ink-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", sans-serif;
+      line-height: 1.6;
     }
-    .hidden { display: none !important; }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Sticky Top Quota Banner */
     #topQuotaBanner {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: #EFE6D5;
-      border-bottom: 1px solid var(--border);
+      z-index: 40;
+      background-color: #EFE6D5;
+      border-bottom: 1px solid var(--border-soft);
       padding: 10px 16px;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 20px 16px 56px;
-    }
-    .topbar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
+      justify-content: center;
+      gap: 10px;
+      font-size: 14px;
       font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    .quota-badge {
+      background-color: var(--sage);
+      color: #FFFFFF;
+      padding: 2px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    header.app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      gap: 12px;
+    }
+
+    .brand-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink-main);
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--sage);
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--ink-muted);
       font-size: 14px;
     }
-    .hero { text-align: center; margin-bottom: 20px; }
-    .hero h1 { margin: 0 0 6px; font-size: 26px; }
-    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-soft);
       border-radius: 16px;
-      padding: 18px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(35, 32, 28, 0.04);
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 16px;
     }
-    .field { margin-bottom: 12px; }
-    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-    input, select {
+
+    .preset-btn {
+      border: 1px solid var(--border-soft);
+      background: #FAF4E8;
+      color: var(--ink-main);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--sage);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select {
       width: 100%;
-      padding: 11px 12px;
-      border: 1px solid var(--border);
+      padding: 11px 14px;
+      border: 1px solid var(--border-soft);
       border-radius: 10px;
       font-size: 15px;
-      background: #fff;
+      background: #FFFFFF;
+      color: var(--ink-main);
     }
-    button {
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 18px;
       border: none;
+      border-radius: 12px;
+      background-color: var(--sage);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--sage-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      padding: 10px 14px;
+      border: 1px solid var(--border-soft);
       border-radius: 10px;
-      padding: 12px 16px;
+      background-color: #FFFFFF;
+      color: var(--ink-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-amber {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--amber);
+      color: #FFFFFF;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-main { width: 100%; background: var(--sage); color: #fff; }
-    .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-sub { background: #fff; color: var(--ink); border: 1px solid var(--border); }
-    .err {
-      margin-top: 12px;
-      padding: 10px 12px;
+
+    .error-box {
+      margin-top: 14px;
+      padding: 12px 14px;
       border-radius: 10px;
-      background: #FDECEA;
-      color: #B42318;
+      background-color: var(--error-bg);
+      color: var(--error-text);
       font-size: 14px;
+      word-break: break-word;
     }
-    .point {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      background: #fff;
+
+    .takeaway-item {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #FFFFFF;
     }
-    .quote-btn {
-      display: block;
-      width: 100%;
+
+    .takeaway-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .takeaway-meta {
+      margin-top: 6px;
+      padding-left: 26px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .quote-list {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .quote-option {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #FFFFFF;
+      cursor: pointer;
       text-align: left;
-      background: #fff;
-      color: var(--ink);
-      border: 1px solid var(--border);
-      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--ink-main);
     }
-    .quote-btn.active { border-color: var(--sage); background: #EEF5F0; }
-    .canvas-box { display: flex; justify-content: center; margin: 14px 0; }
-    canvas { width: 250px; height: 444px; border-radius: 16px; }
-    .modal {
+
+    .quote-option.active {
+      border-color: var(--sage);
+      background-color: #F2F7F4;
+      font-weight: 600;
+    }
+
+    .guide-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .wallpaper-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: end;
+    }
+
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    canvas#wallpaperCanvas {
+      width: 270px;
+      height: 480px;
+      max-width: 100%;
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(35, 32, 28, 0.14);
+      background-color: var(--bg-cream);
+    }
+
+    .helper-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+
+    /* IG Blob Image Preview Modal */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.75);
+      background: rgba(20, 18, 15, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 99;
+      z-index: 100;
     }
-    .modal-inner {
-      background: var(--card);
+
+    .modal-card {
+      background: var(--card-bg);
       border-radius: 16px;
-      max-width: 380px;
+      max-width: 400px;
       width: 100%;
-      padding: 18px;
+      padding: 20px;
       text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
     }
-    .modal-inner img {
+
+    .modal-card img {
       width: 220px;
-      border-radius: 12px;
-      display: block;
+      max-width: 100%;
+      border-radius: 14px;
       margin: 10px auto 14px;
+      display: block;
+      -webkit-touch-callout: default;
+      user-select: auto;
     }
-    .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    .modal-tip {
+      font-size: 13px;
+      background: #FAF4E8;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      color: var(--ink-main);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
-  <div id="topQuotaBanner">剩餘額度：<span id="quotaText">90/100</span></div>
+  <div id="topQuotaBanner" role="status" aria-live="polite">
+    <span id="quotaLabel">剩餘額度：</span>
+    <span id="quotaValue" class="quota-badge">90/100</span>
+  </div>
 
-  <div class="wrap">
-    <div class="topbar">
-      <span>FastRead AI | 以字會友 日日精進</span>
-      <button id="langBtn" class="btn-sub" type="button">EN</button>
-    </div>
-
-    <div class="hero">
-      <h1 id="titleEl">FastRead AI 高效說書</h1>
-      <p id="subEl">5 分鐘掌握核心觀點 → 挑最多 3 個重點 → 生成 9:16 鎖屏桌布</p>
-    </div>
-
-    <div class="card">
-      <div class="field">
-        <label id="bookLbl" for="bookInput">書籍名稱</label>
-        <input id="bookInput" type="text" placeholder="例如：原子習慣" />
+  <div class="container">
+    <header class="app-header">
+      <div class="brand-label">
+        <span class="brand-dot"></span>
+        <span>FastRead AI | 以字會友 日日精進</span>
       </div>
-      <div class="field">
-        <label id="codeLbl" for="codeInput">邀請碼</label>
-        <input id="codeInput" type="text" placeholder="例如：OPENDAY100" />
-      </div>
-      <button id="genBtn" class="btn-main" type="button">AI 自動生成</button>
-      <div id="errBox" class="err hidden"></div>
-    </div>
+      <button id="langToggleBtn" class="btn-secondary" type="button">EN</button>
+    </header>
 
-    <div id="pointsCard" class="card hidden">
-      <h3 id="pointsTitle" style="margin-top:0;">挑選最多 3 個重點</h3>
-      <div id="pointsList"></div>
-      <button id="toQuoteBtn" class="btn-main" type="button">生成鎖屏金句</button>
-    </div>
+    <section class="hero">
+      <h1 id="heroTitle">FastRead AI 高效說書</h1>
+      <p id="heroSubtitle">5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬手機鎖屏提醒桌布</p>
+    </section>
 
-    <div id="wallCard" class="card hidden">
-      <h3 id="wallTitle" style="margin-top:0;">選擇金句與桌布樣式</h3>
-      <div id="quotesList"></div>
-
-      <div class="field">
-        <label for="themeSel">桌布樣式</label>
-        <select id="themeSel">
-          <option value="cream">暖米極簡</option>
-          <option value="sage">鼠尾草綠</option>
-          <option value="dark">深邃曜石</option>
-        </select>
+    <section class="card">
+      <div class="preset-row">
+        <button class="preset-btn" type="button" data-book="原子習慣">📖 原子習慣</button>
+        <button class="preset-btn" type="button" data-book="快思慢想">🧠 快思慢想</button>
+        <button class="preset-btn" type="button" data-book="原則">📐 原則</button>
       </div>
 
-      <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-bottom:10px;">
-        <input id="clockGuide" type="checkbox" checked style="width:auto;" />
+      <div class="form-group">
+        <label id="bookLabel" for="bookTitleInput">想學習的書籍名稱</label>
+        <input id="bookTitleInput" type="text" placeholder="例如：原子習慣" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label id="codeLabel" for="inviteCodeInput">專屬邀請碼（VIP Code）</label>
+        <input id="inviteCodeInput" type="text" placeholder="例如：OPENDAY100" autocomplete="off" />
+      </div>
+
+      <button id="generateBtn" class="btn-primary" type="button">
+        ✨ AI 自動生成 10 個核心摘要與實例
+      </button>
+
+      <div id="errorBox" class="error-box hidden"></div>
+    </section>
+
+    <section id="takeawaysSection" class="card hidden">
+      <h2 id="takeawaysHeading" style="margin-top: 0;">1. 挑選最有用的重點（最多 3 個）</h2>
+      <div id="takeawaysContainer"></div>
+      <button id="buildQuotesBtn" class="btn-primary" type="button" style="margin-top: 10px;">
+        💬 一鍵生成精華金句
+      </button>
+    </section>
+
+    <section id="wallpaperSection" class="card hidden">
+      <h2 id="wallpaperHeading" style="margin-top: 0;">2. 選擇共鳴金句並調節桌布風格</h2>
+
+      <div id="quotesContainer" class="quote-list"></div>
+
+      <label class="guide-toggle-row" for="showClockGuideCb">
+        <input type="checkbox" id="showClockGuideCb" checked />
         <span>顯示上方鎖屏時鐘安全區（下載時自動隱藏）</span>
       </label>
 
-      <div class="canvas-box">
-        <canvas id="wallCanvas" width="1080" height="1920"></canvas>
+      <div class="wallpaper-controls">
+        <div>
+          <label id="themeLabel" for="wallpaperThemeSelect">桌布風格</label>
+          <select id="wallpaperThemeSelect">
+            <option value="cream">暖米極簡（Warm Cream）</option>
+            <option value="sage">鼠尾草綠（Sage Calm）</option>
+            <option value="obsidian">深邃曜石（Obsidian Gold）</option>
+          </select>
+        </div>
+        <button id="redrawBtn" class="btn-secondary" type="button">重新繪製</button>
       </div>
 
-      <button id="dlBtn" class="btn-main" type="button">下載 9:16 鎖屏桌布</button>
-    </div>
+      <div class="canvas-wrap">
+        <canvas id="wallpaperCanvas" width="1080" height="1920"></canvas>
+      </div>
+
+      <button id="downloadBtn" class="btn-amber" type="button">⬇️ 下載 9:16 鎖屏桌布 (PNG)</button>
+      <p id="igHelperNote" class="helper-note">
+        如在 Instagram 內置瀏覽器無法直接下載，按下載後會開啟圖片預覽；亦可點右上角「⋯」選擇在 Safari 開啟。
+      </p>
+    </section>
   </div>
 
-  <div id="igModal" class="modal hidden">
-    <div class="modal-inner">
-      <p style="margin:0 0 8px;font-size:14px;font-weight:600;">
-        IG 內置瀏覽器請「長按下方圖片」儲存，或用瀏覽器開啟：
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 style="margin: 0 0 8px;">鎖屏桌布預覽</h3>
+      <p class="modal-tip">
+        Instagram 內置瀏覽器限制直接下載檔案：請<strong>長按下方圖片</strong>儲存到相簿，或點下方按鈕改用瀏覽器開啟。
       </p>
-      <img id="igImg" alt="Wallpaper" />
-      <div class="actions">
-        <button id="openExtBtn" class="btn-sub" type="button">外部瀏覽器開啟</button>
-        <button id="closeIgBtn" class="btn-main" type="button" style="width:auto;">關閉</button>
+      <img id="modalBlobImg" alt="9:16 Lockscreen Wallpaper" />
+      <div class="action-row">
+        <button id="openExternalBtn" class="btn-secondary" type="button">用外部瀏覽器開啟</button>
+        <button id="closeModalBtn" class="btn-primary" type="button" style="width: auto;">關閉</button>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
-      let lang = "zh";
-      let busy = false;
-      let bookName = "";
-      let points = [];
-      let quotes = [];
-      let qIdx = 0;
-      let blobUrl = null;
+      const STORAGE_CODE_KEY = "fastread_vip_code";
+      const STORAGE_QUOTA_KEY = "fastread_last_quota";
+      const MAX_SELECTED_POINTS = 3;
 
-      const quotaText = document.getElementById("quotaText");
-      const langBtn = document.getElementById("langBtn");
-      const bookInput = document.getElementById("bookInput");
-      const codeInput = document.getElementById("codeInput");
-      const genBtn = document.getElementById("genBtn");
-      const errBox = document.getElementById("errBox");
-      const pointsCard = document.getElementById("pointsCard");
-      const pointsList = document.getElementById("pointsList");
-      const toQuoteBtn = document.getElementById("toQuoteBtn");
-      const wallCard = document.getElementById("wallCard");
-      const quotesList = document.getElementById("quotesList");
-      const themeSel = document.getElementById("themeSel");
-      const clockGuide = document.getElementById("clockGuide");
-      const wallCanvas = document.getElementById("wallCanvas");
-      const dlBtn = document.getElementById("dlBtn");
-      const igModal = document.getElementById("igModal");
-      const igImg = document.getElementById("igImg");
-      const openExtBtn = document.getElementById("openExtBtn");
-      const closeIgBtn = document.getElementById("closeIgBtn");
+      let currentLang = "zh";
+      let isGenerating = false;
+      let currentBookTitle = "";
+      let takeawaysData = [];
+      let quotesData = [];
+      let selectedQuoteIndex = 0;
+      let activeBlobUrl = null;
 
-      const savedCode = localStorage.getItem("fastread_code");
-      if (savedCode) codeInput.value = savedCode;
-      const savedQuota = localStorage.getItem("fastread_quota_display");
-      if (savedQuota) quotaText.textContent = savedQuota;
+      const quotaLabel = document.getElementById("quotaLabel");
+      const quotaValue = document.getElementById("quotaValue");
+      const langToggleBtn = document.getElementById("langToggleBtn");
+      const heroTitle = document.getElementById("heroTitle");
+      const heroSubtitle = document.getElementById("heroSubtitle");
+      const bookLabel = document.getElementById("bookLabel");
+      const codeLabel = document.getElementById("codeLabel");
+      const bookTitleInput = document.getElementById("bookTitleInput");
+      const inviteCodeInput = document.getElementById("inviteCodeInput");
+      const generateBtn = document.getElementById("generateBtn");
+      const errorBox = document.getElementById("errorBox");
+      const takeawaysSection = document.getElementById("takeawaysSection");
+      const takeawaysHeading = document.getElementById("takeawaysHeading");
+      const takeawaysContainer = document.getElementById("takeawaysContainer");
+      const buildQuotesBtn = document.getElementById("buildQuotesBtn");
+      const wallpaperSection = document.getElementById("wallpaperSection");
+      const wallpaperHeading = document.getElementById("wallpaperHeading");
+      const quotesContainer = document.getElementById("quotesContainer");
+      const showClockGuideCb = document.getElementById("showClockGuideCb");
+      const themeLabel = document.getElementById("themeLabel");
+      const wallpaperThemeSelect = document.getElementById("wallpaperThemeSelect");
+      const redrawBtn = document.getElementById("redrawBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const wallpaperCanvas = document.getElementById("wallpaperCanvas");
 
-      function setQuota(rem, tot) {
-        if (rem === undefined || rem === null) return;
-        const display = `${rem}/${tot || 100}`;
-        quotaText.textContent = display;
-        localStorage.setItem("fastread_quota_display", display);
+      const previewModal = document.getElementById("previewModal");
+      const modalBlobImg = document.getElementById("modalBlobImg");
+      const openExternalBtn = document.getElementById("openExternalBtn");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+
+      const savedCode = localStorage.getItem(STORAGE_CODE_KEY);
+      if (savedCode) inviteCodeInput.value = savedCode;
+      const savedQuota = localStorage.getItem(STORAGE_QUOTA_KEY);
+      if (savedQuota) quotaValue.textContent = savedQuota;
+
+      function isInstagramBrowser() {
+        const ua = navigator.userAgent || navigator.vendor || window.opera || "";
+        return /Instagram/i.test(ua);
       }
 
-      function showErr(msg) {
-        errBox.textContent = msg;
-        errBox.classList.remove("hidden");
+      function updateQuotaDisplay(rawQuota, totalQuota) {
+        if (rawQuota === undefined || rawQuota === null || rawQuota === "") return;
+        const str = String(rawQuota).trim();
+        const formatted = str.includes("/") ? str : `${str}/${totalQuota || 100}`;
+        quotaValue.textContent = formatted;
+        localStorage.setItem(STORAGE_QUOTA_KEY, formatted);
       }
 
-      function hideErr() {
-        errBox.classList.add("hidden");
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("hidden");
       }
 
-      function isIG() {
-        return /Instagram/i.test(navigator.userAgent || "");
+      function clearError() {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
       }
 
-      langBtn.addEventListener("click", function () {
-        lang = lang === "zh" ? "en" : "zh";
-        langBtn.textContent = lang === "zh" ? "EN" : "中文";
-        genBtn.textContent = lang === "zh" ? "AI 自動生成" : "Generate";
-      });
-
-      genBtn.addEventListener("click", async function () {
-        if (busy) return;
-        hideErr();
-        const title = bookInput.value.trim();
-        const code = codeInput.value.trim().toUpperCase();
-        if (!title || !code) {
-          showErr("請輸入書籍名稱及邀請碼");
-          return;
-        }
-        busy = true;
-        genBtn.disabled = true;
-        localStorage.setItem("fastread_code", code);
-
-        try {
-          const res = await fetch("/api/generate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ bookTitle: title, inviteCode: code, lang, mode: "summary" })
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            if (data.remaining_quota !== undefined) setQuota(data.remaining_quota, data.total_quota);
-            throw new Error(data.error || "生成失敗");
-          }
-          bookName = data.bookTitle || title;
-          points = Array.isArray(data.takeaways) ? data.takeaways.slice(0, 10) : [];
-          setQuota(data.remaining_quota, data.total_quota);
-          renderPoints();
-          pointsCard.classList.remove("hidden");
-          wallCard.classList.add("hidden");
-        } catch (e) {
-          showErr(e.message || "發生錯誤");
-        } finally {
-          busy = false;
-          genBtn.disabled = false;
-        }
-      });
-
-      function renderPoints() {
-        pointsList.innerHTML = "";
-        points.forEach(function (p, i) {
-          const div = document.createElement("div");
-          div.className = "point";
-          div.innerHTML = `<label style="margin:0;cursor:pointer;"><input type="checkbox" class="pchk" data-i="${i}" style="width:auto;margin-right:8px;">${i + 1}. ${esc(p.title || "")}</label><div style="font-size:13px;color:#6E665C;margin-top:4px;">${esc(p.concept || "")}</div>`;
-          pointsList.appendChild(div);
-        });
-        document.querySelectorAll(".pchk").forEach(function (chk) {
-          chk.addEventListener("change", function () {
-            if (document.querySelectorAll(".pchk:checked").length > 3) {
-              chk.checked = false;
-              showErr("最多只能選 3 個重點");
-            } else {
-              hideErr();
-            }
-          });
-        });
-      }
-
-      toQuoteBtn.addEventListener("click", function () {
-        hideErr();
-        const picked = Array.from(document.querySelectorAll(".pchk:checked")).map(function (c) {
-          return points[Number(c.getAttribute("data-i"))];
-        });
-        if (!picked.length) {
-          showErr("請至少選 1 個重點");
-          return;
-        }
-        quotes = picked.map(function (x) { return x.title || x.concept || bookName; });
-        qIdx = 0;
-        renderQuotes();
-        wallCard.classList.remove("hidden");
-        drawWall(clockGuide.checked);
-      });
-
-      function renderQuotes() {
-        quotesList.innerHTML = "";
-        quotes.forEach(function (q, i) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "quote-btn" + (i === qIdx ? " active" : "");
-          b.textContent = "「" + q + "」";
-          b.addEventListener("click", function () {
-            qIdx = i;
-            renderQuotes();
-            drawWall(clockGuide.checked);
-          });
-          quotesList.appendChild(b);
-        });
-      }
-
-      function palette() {
-        if (themeSel.value === "sage") return { bg: "#EBF1ED", card: "#FFFFFF", ink: "#1E2D24", sub: "#536A5C", acc: "#547360" };
-        if (themeSel.value === "dark") return { bg: "#191816", card: "#24221F", ink: "#FAF4E8", sub: "#C7BFA9", acc: "#D9822B" };
-        return { bg: "#FAF4E8", card: "#FFFDF9", ink: "#23201C", sub: "#6E665C", acc: "#6B8E78" };
-      }
-
-      function drawWall(withGuide) {
-        const ctx = wallCanvas.getContext("2d");
-        const w = wallCanvas.width;
-        const h = wallCanvas.height;
-        const pal = palette();
-
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, w, h);
-
-        if (withGuide) {
-          ctx.save();
-          ctx.strokeStyle = pal.sub;
-          ctx.setLineDash([12, 12]);
-          ctx.strokeRect(80, 140, w - 160, 320);
-          ctx.restore();
-        }
-
-        ctx.fillStyle = pal.card;
-        ctx.fillRect(76, 520, w - 152, h - 720);
-
-        ctx.fillStyle = pal.acc;
-        ctx.font = "600 34px -apple-system, 'PingFang TC', sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("《" + (bookName || "FastRead AI") + "》", w / 2, 650);
-
-        ctx.fillStyle = pal.ink;
-        ctx.font = "700 54px -apple-system, 'PingFang TC', sans-serif";
-        const text = "「" + (quotes[qIdx] || "每日精進一點") + "」";
-        let line = "";
-        let y = 820;
-        for (const ch of Array.from(text)) {
-          const test = line + ch;
-          if (ctx.measureText(test).width > w - 240 && line) {
-            ctx.fillText(line, w / 2, y);
-            line = ch;
-            y += 82;
-          } else {
-            line = test;
-          }
-        }
-        if (line) ctx.fillText(line, w / 2, y);
-
-        ctx.fillStyle = pal.sub;
-        ctx.font = "500 30px -apple-system, 'PingFang TC', sans-serif";
-        ctx.fillText("FastRead AI | 以字會友 日日精進", w / 2, h - 110);
-      }
-
-      themeSel.addEventListener("change", function () { drawWall(clockGuide.checked); });
-      clockGuide.addEventListener("change", function () { drawWall(clockGuide.checked); });
-
-      dlBtn.addEventListener("click", function () {
-        drawWall(false);
-        wallCanvas.toBlob(function (blob) {
-          drawWall(clockGuide.checked);
-          if (!blob) return;
-          if (blobUrl) URL.revokeObjectURL(blobUrl);
-          blobUrl = URL.createObjectURL(blob);
-
-          if (isIG()) {
-            igImg.src = blobUrl;
-            igModal.classList.remove("hidden");
-            return;
-          }
-
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = "fastread-9x16.png";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        }, "image/png");
-      });
-
-      openExtBtn.addEventListener("click", function () {
-        window.open(blobUrl || window.location.href, "_blank", "noopener,noreferrer");
-      });
-
-      closeIgBtn.addEventListener("click", function () {
-        igModal.classList.add("hidden");
-      });
-
-      function esc(s) {
-        return String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
-      }
-    })();
-  </script>
-</body>
-</html>
+      function applyLanguageUI() {
+        if (currentLang === "zh") {
+          langToggleBtn.textContent = "EN";
+          quotaLabel.textContent = "剩餘額度：";
+          heroTitle.textContent = "FastRead AI 高效說書";
+          heroSubtitle.textContent = "5 分鐘掌握核心觀點 → 挑出最多 3 個重點 → 生成專屬手機鎖屏提醒桌布";
+          bookLabel.textContent = "想學習的書籍名稱";
+          codeLabel.textContent = "專屬邀請碼（VIP Code）";
+          generateBtn.textContent = "✨ AI 自動生成 10 個核心摘要與實例";
+          takeawaysHeading.textContent = "1. 挑選最有用的重點（最多
