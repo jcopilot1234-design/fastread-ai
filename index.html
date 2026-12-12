@@ -423,7 +423,6 @@
 
         let lastRemainingQuota = null;
         let initialQuotaTotal = null;
-        const chargedBookKeys = new Set();
 
         let quoteChoices = [];
         let activeQuoteIdx = 0;
@@ -667,34 +666,6 @@
             return String(str || "").replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, "").replace(/\s{2,}/g, " ").trim();
         }
 
-        function getBookQuotaKey(inviteCode, bookName) {
-            const normCode = String(inviteCode || "").trim().toUpperCase();
-            const normBook = String(bookName || "").trim().toLowerCase();
-            return `${normCode}::${normBook}`;
-        }
-
-        function getCurrentStep1BookTitle() {
-            const summaryTitleEl = document.getElementById("summaryBookTitle");
-            if (summaryTitleEl && summaryTitleEl.textContent.trim()) {
-                return summaryTitleEl.textContent.trim();
-            }
-            const bookInputEl = document.getElementById("bookInput");
-            if (bookInputEl && bookInputEl.value.trim()) {
-                return bookInputEl.value.trim();
-            }
-            return activeBookSource || "";
-        }
-
-        function syncBookTitleWithStep1() {
-            const step1Title = getCurrentStep1BookTitle();
-            if (!step1Title) return;
-            activeBookSource = step1Title;
-            const wpBookInput = document.getElementById("wallpaperBookInput");
-            if (wpBookInput) {
-                wpBookInput.value = step1Title;
-            }
-        }
-
         function updateQuotaDisplay(remaining, totalFromApi) {
             if (typeof remaining !== "number") return;
             lastRemainingQuota = remaining;
@@ -885,9 +856,6 @@
             }
 
             localStorage.setItem("fastread_invite_code", inviteCode);
-            const quotaKey = getBookQuotaKey(inviteCode, bookName);
-            const alreadyChargedForBook = chargedBookKeys.has(quotaKey);
-
             generateBtn.disabled = true;
             btnText.textContent = t("btnLoading");
             btnSpinner.classList.remove("hidden");
@@ -937,8 +905,6 @@ Return ONLY valid JSON with no markdown fences:
                         lang: currentLang,
                         mode: "summary",
                         targetCount: TARGET_TAKEAWAYS,
-                        deductQuota: !alreadyChargedForBook,
-                        chargeQuota: !alreadyChargedForBook,
                         prompt
                     })
                 });
@@ -948,12 +914,9 @@ Return ONLY valid JSON with no markdown fences:
                     throw new Error(data.detail ? `${data.error || "Error"} (${data.detail})` : (data.error || "Request failed"));
                 }
 
-                if (alreadyChargedForBook && typeof lastRemainingQuota === "number") {
-                    updateQuotaDisplay(lastRemainingQuota, initialQuotaTotal);
-                } else if (typeof data.remaining_quota === "number") {
+                if (typeof data.remaining_quota === "number") {
                     const totalFromServer = data.total_quota || data.quota_limit || data.max_quota || null;
                     updateQuotaDisplay(data.remaining_quota, totalFromServer);
-                    chargedBookKeys.add(quotaKey);
                 }
 
                 const sourceObj = data.data && typeof data.data === "object" ? data.data : data;
@@ -1103,8 +1066,6 @@ Return ONLY valid JSON with no markdown fences:
                             bookTitle: currentLang === "en" ? currentBookTitleEn : currentBookTitleZh,
                             lang: currentLang,
                             mode: "quotes",
-                            deductQuota: false,
-                            chargeQuota: false,
                             selectedPoints
                         })
                     });
@@ -1139,8 +1100,7 @@ Return ONLY valid JSON with no markdown fences:
             activeQuoteText = quoteChoices[0].quote;
             document.getElementById("customQuoteInput").value = activeQuoteText;
 
-            const step1Title = getCurrentStep1BookTitle();
-            const rawBook = step1Title || (currentLang === "en" ? currentBookTitleEn : currentBookTitleZh);
+            const rawBook = currentLang === "en" ? currentBookTitleEn : currentBookTitleZh;
             activeBookSource = currentLang === "en" ? (stripCjkIfEnglish(rawBook) || rawBook) : rawBook;
             document.getElementById("wallpaperBookInput").value = activeBookSource;
 
@@ -1406,15 +1366,13 @@ Return ONLY valid JSON with no markdown fences:
         function renderWallpaper(cleanExport = false) {
             const canvas = document.getElementById("wallpaperCanvas");
             if (!canvas) return;
-            syncBookTitleWithStep1();
             const ctx = canvas.getContext("2d");
             const W = canvas.width;
             const H = canvas.height;
             const rawQuote = (activeQuoteText && activeQuoteText.trim()) ? activeQuoteText.trim() : t("defaultQuote");
             const textToDraw = currentLang === "en" ? (stripCjkIfEnglish(rawQuote) || rawQuote) : rawQuote;
             const showBook = document.getElementById("showBookSource") && document.getElementById("showBookSource").checked;
-            const wpBookVal = document.getElementById("wallpaperBookInput") ? document.getElementById("wallpaperBookInput").value : activeBookSource;
-            const rawBook = showBook ? (wpBookVal || getCurrentStep1BookTitle() || "").trim() : "";
+            const rawBook = showBook ? (activeBookSource || "").trim() : "";
             const bookText = currentLang === "en" ? (stripCjkIfEnglish(rawBook) || rawBook) : rawBook;
 
             ctx.clearRect(0, 0, W, H);
@@ -1828,7 +1786,7 @@ Return ONLY valid JSON with no markdown fences:
             if (modal) modal.classList.add("hidden");
         }
 
-        // 修復各類手機／IG 內建瀏覽器下載桌布失敗問題：IG 內建瀏覽器直接彈出高清長按儲存視窗，其餘改用 toBlob + 移動端長按後備視窗
+        // 修復各類手機／內建瀏覽器下載桌布失敗問題：改用 toBlob + 移動端長按後備視窗
         function downloadWallpaperPNG() {
             const canvas = document.getElementById("wallpaperCanvas");
             if (!canvas) return;
@@ -1837,24 +1795,9 @@ Return ONLY valid JSON with no markdown fences:
             const filename = "FastReadAI_Wallpaper_" + Date.now() + ".png";
             const ua = navigator.userAgent || "";
             const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-            const isInstagramBrowser = /Instagram|IGBA/i.test(ua);
-            const isInAppBrowser = /MicroMessenger|Instagram|IGBA|FBAN|FBAV|FB_IAB|Line|Threads/i.test(ua);
+            const isInAppBrowser = /MicroMessenger|Instagram|FBAN|FBAV|Line|Threads/i.test(ua);
 
             const finishRender = () => renderWallpaper(false);
-
-            if (isInstagramBrowser) {
-                const igDataUrl = canvas.toDataURL("image/png");
-                if (canvas.toBlob) {
-                    canvas.toBlob((blob) => {
-                        openMobileSaveModal(blob ? URL.createObjectURL(blob) : igDataUrl);
-                        finishRender();
-                    }, "image/png");
-                } else {
-                    openMobileSaveModal(igDataUrl);
-                    finishRender();
-                }
-                return;
-            }
 
             if (canvas.toBlob) {
                 canvas.toBlob((blob) => {
@@ -1914,10 +1857,10 @@ Return ONLY valid JSON with no markdown fences:
 
         function escapeHtml(str) {
             return String(str)
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """);
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
         }
     </script>
 </body>
