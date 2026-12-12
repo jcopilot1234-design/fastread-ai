@@ -42,14 +42,17 @@ export default async function handler(req, res) {
     }
 
     const currentQuota = Number(inviteRow.remaining_quota ?? 0);
+    const currentUsed = Number(inviteRow.total_used ?? 0);
+
     if (currentQuota < 1) {
       return res.status(403).json({
         error: "邀請碼額度已用完 / Invite code quota exhausted",
-        remaining_quota: 0
+        remaining_quota: 0,
+        total_used: currentUsed
       });
     }
 
-    // 2. Build prompt (CN-only when Chinese is requested to avoid double-generation/token waste)
+    // 2. Build prompt (CN-only when Chinese is requested)
     const isChinese = ["zh", "zh-tw", "zh-hk", "cn"].includes(String(lang).toLowerCase());
 
     const systemPrompt =
@@ -87,42 +90,47 @@ export default async function handler(req, res) {
     const dsRaw = await dsResponse.json();
 
     if (!dsResponse.ok) {
-      // Do NOT deduct quota or insert usage_logs when DeepSeek fails
       return res.status(dsResponse.status).json({
         error: `DeepSeek API error (${JSON.stringify(dsRaw)})`,
-        remaining_quota: currentQuota
+        remaining_quota: currentQuota,
+        total_used: currentUsed
       });
     }
 
     const contentText = dsRaw?.choices?.[0]?.message?.content || "{}";
     const parsedResult = JSON.parse(contentText);
 
-    // 4. Deduct exactly 1 quota unit and write 1 usage log row
+    // 4. Deduct exactly 1 quota unit, increment total_used by 1, and insert 1 extraction_logs row
     const quotaCost = 1;
     const updatedQuota = Math.max(0, currentQuota - quotaCost);
+    const updatedUsed = currentUsed + quotaCost;
 
     const { error: updateError } = await supabase
       .from("invite_codes")
-      .update({ remaining_quota: updatedQuota })
+      .update({
+        remaining_quota: updatedQuota,
+        total_used: updatedUsed
+      })
       .eq("code", cleanCode);
 
     if (updateError) {
-      console.error("Failed to update remaining_quota:", updateError);
+      console.error("Failed to update invite_codes:", updateError);
     }
 
-    const { error: logError } = await supabase.from("usage_logs").insert({
-      invite_code: cleanCode,
+    const { error: logError } = await supabase.from("extraction_logs").insert({
+      code: cleanCode,
       book_title: cleanTitle
     });
 
     if (logError) {
-      console.error("Failed to insert usage_logs:", logError);
+      console.error("Failed to insert extraction_logs:", logError);
     }
 
-    // 5. Return result + updated remaining_quota to frontend
+    // 5. Return result + updated quota info
     return res.status(200).json({
       ...parsedResult,
-      remaining_quota: updatedQuota
+      remaining_quota: updatedQuota,
+      total_used: updatedUsed
     });
   } catch (err) {
     console.error("Server error in /api/generate:", err);
