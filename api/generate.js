@@ -5,6 +5,28 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+function normalizePoints(rawList = [], fallbackTitle = "") {
+  if (!Array.isArray(rawList)) return [];
+  return rawList.map((item, idx) => {
+    const title = item?.title || item?.titleZh || item?.titleEn || `${idx + 1}. 核心重點`;
+    const concept = item?.concept || item?.conceptZh || item?.conceptEn || "";
+    const example = item?.example || item?.exampleZh || item?.exampleEn || "";
+    return {
+      id: item?.id ?? idx + 1,
+      title,
+      concept,
+      example,
+      titleZh: item?.titleZh || title,
+      titleEn: item?.titleEn || title,
+      conceptZh: item?.conceptZh || concept,
+      conceptEn: item?.conceptEn || concept,
+      exampleZh: item?.exampleZh || example,
+      exampleEn: item?.exampleEn || example,
+      bookTitle: fallbackTitle
+    };
+  });
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -92,7 +114,49 @@ export default async function handler(req, res) {
       });
     }
 
-    const parsedResult = JSON.parse(dsRaw?.choices?.[0]?.message?.content || "{}");
+    const rawContent = dsRaw?.choices?.[0]?.message?.content || "{}";
+    const cleanedContent = String(rawContent)
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
+    const parsedResult = JSON.parse(cleanedContent);
+
+    if (mode === "quotes") {
+      const quotes = Array.isArray(parsedResult?.quotes) ? parsedResult.quotes : [];
+      if (quotes.length === 0) {
+        return res.status(502).json({
+          error: "未收到金句內容，請稍後再試。",
+          remaining_quota: currentQuota,
+          total_used: currentUsed,
+          total_quota: totalQuota
+        });
+      }
+    } else {
+      const rawList =
+        parsedResult?.takeaways ||
+        parsedResult?.points ||
+        parsedResult?.items ||
+        parsedResult?.summaries ||
+        [];
+      const normalizedPoints = normalizePoints(rawList, parsedResult?.bookTitle || cleanTitle);
+
+      if (normalizedPoints.length === 0) {
+        return res.status(502).json({
+          error: "未收到摘要內容，請稍後再試。",
+          remaining_quota: currentQuota,
+          total_used: currentUsed,
+          total_quota: totalQuota
+        });
+      }
+
+      parsedResult.takeaways = normalizedPoints;
+      parsedResult.points = normalizedPoints;
+      parsedResult.bookTitleZh = parsedResult.bookTitleZh || parsedResult.bookTitle || cleanTitle;
+      parsedResult.bookTitleEn = parsedResult.bookTitleEn || parsedResult.bookTitle || cleanTitle;
+    }
+
     const updatedQuota = Math.max(0, currentQuota - 1);
     const updatedUsed = currentUsed + 1;
 
@@ -119,3 +183,4 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: err?.message || "Server error" });
   }
 }
+```[cite: 17]
