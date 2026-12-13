@@ -1,3 +1,4 @@
+import https from "node:https";
 import { createClient } from "@supabase/supabase-js";
 
 function getSupabaseClient() {
@@ -40,6 +41,38 @@ function parseJsonSafely(rawContent) {
     .replace(/```$/i, "")
     .trim();
   return JSON.parse(cleaned);
+}
+
+function postDeepSeekJson(apiKey, payloadObj) {
+  return new Promise((resolve, reject) => {
+    const bodyStr = JSON.stringify(payloadObj);
+    const req = https.request(
+      {
+        hostname: "api.deepseek.com",
+        port: 443,
+        path: "/chat/completions",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(bodyStr),
+          Authorization: `Bearer ${apiKey}`
+        }
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () => {
+          resolve({ status: res.statusCode || 500, rawText: data });
+        });
+      }
+    );
+
+    req.on("error", (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
 }
 
 export default async function handler(req, res) {
@@ -111,26 +144,25 @@ export default async function handler(req, res) {
         ? `書籍：${cleanTitle}\n已選重點：${JSON.stringify(selectedPoints)}`
         : `書籍名稱：${cleanTitle}`;
 
-    const dsResponse = await fetch("[https://api.deepseek.com/chat/completions](https://api.deepseek.com/chat/completions)", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${deepseekApiKey}`
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.7
-      })
+    const dsRes = await postDeepSeekJson(deepseekApiKey, {
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7
     });
 
-    const dsRaw = await dsResponse.json();
-    if (!dsResponse.ok) {
-      return res.status(dsResponse.status).json({
+    let dsRaw = {};
+    try {
+      dsRaw = JSON.parse(dsRes.rawText || "{}");
+    } catch {
+      dsRaw = { rawText: dsRes.rawText };
+    }
+
+    if (dsRes.status < 200 || dsRes.status >= 300) {
+      return res.status(dsRes.status).json({
         error: `AI 生成失敗：${JSON.stringify(dsRaw)}`,
         remaining_quota: currentQuota,
         total_used: currentUsed,
