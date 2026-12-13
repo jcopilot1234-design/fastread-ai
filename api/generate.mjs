@@ -1,9 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+function getSupabaseClient() {
+  const supabaseUrl = (process.env.SUPABASE_URL || "").trim();
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment variables");
+  }
+
+  return createClient(supabaseUrl, serviceRoleKey);
+}
 
 function normalizePoints(rawList = [], fallbackTitle = "") {
   if (!Array.isArray(rawList)) return [];
@@ -27,6 +33,15 @@ function normalizePoints(rawList = [], fallbackTitle = "") {
   });
 }
 
+function parseJsonSafely(rawContent) {
+  const cleaned = String(rawContent || "{}")
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -41,12 +56,19 @@ export default async function handler(req, res) {
       selectedPoints = []
     } = req.body || {};
 
-    const cleanTitle = (bookTitle || "").trim();
-    const cleanCode = (inviteCode || "").trim().toUpperCase();
+    const cleanTitle = String(bookTitle || "").trim();
+    const cleanCode = String(inviteCode || "").trim().toUpperCase();
 
     if (!cleanTitle || !cleanCode) {
       return res.status(400).json({ error: "請填寫書籍名稱及邀請碼" });
     }
+
+    const deepseekApiKey = (process.env.DEEPSEEK_API_KEY || "").trim();
+    if (!deepseekApiKey) {
+      return res.status(500).json({ error: "Missing DEEPSEEK_API_KEY in environment variables" });
+    }
+
+    const supabase = getSupabaseClient();
 
     const { data: inviteRow, error: fetchError } = await supabase
       .from("invite_codes")
@@ -87,11 +109,11 @@ export default async function handler(req, res) {
         ? `書籍：${cleanTitle}\n已選重點：${JSON.stringify(selectedPoints)}`
         : `書籍名稱：${cleanTitle}`;
 
-    const dsResponse = await fetch("https://api.deepseek.com/chat/completions", {
+    const dsResponse = await fetch("[https://api.deepseek.com/chat/completions](https://api.deepseek.com/chat/completions)", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`
+        Authorization: `Bearer ${deepseekApiKey}`
       },
       body: JSON.stringify({
         model: "deepseek-chat",
@@ -115,13 +137,7 @@ export default async function handler(req, res) {
     }
 
     const rawContent = dsRaw?.choices?.[0]?.message?.content || "{}";
-    const cleanedContent = String(rawContent)
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/```$/i, "")
-      .trim();
-
-    const parsedResult = JSON.parse(cleanedContent);
+    const parsedResult = parseJsonSafely(rawContent);
 
     if (mode === "quotes") {
       const quotes = Array.isArray(parsedResult?.quotes) ? parsedResult.quotes : [];
@@ -183,4 +199,3 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: err?.message || "Server error" });
   }
 }
-```[cite: 17]
