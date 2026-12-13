@@ -201,20 +201,3 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: err?.message || "Server error" });
   }
 }
-```[cite: 5]
-
-<Steps>
-  <Step subtitle="GitHub → api/generate.mjs" title="Paste and Commit">
-    Select all in `api/generate.mjs`, paste the block above, and commit to `main`[cite: 4, 5].
-    *Verification:* GitHub saves the file with the `deepseekApiKey` sanitization line inside `handler`[cite: 5].
-  </Step>
-  <Step subtitle="Vercel → fastread-ai → Deployments" title="Wait for Ready and Retest">
-    Wait for the new deployment to reach **Ready**, then click generate on your FastRead AI page[cite: 1, 2].
-    *Verification:* The `Failed to parse URL` error clears and summaries generate[cite: 2, 8].
-  </Step>
-</Steps>
-
-<ElicitationsGroup message="What if it still errors after committing?">
-  <Elicitation label="Still shows URL error" query="I committed the sanitized generate.mjs and redeployed, but still see Failed to parse URL—what else could cause it?" />
-  <Elicitation label="DeepSeek API error returned" query="The URL error is gone, but AI generation returned an API error—how do I check that?" />
-</ElicitationsGroup>
